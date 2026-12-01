@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>लाइन सर्वे स्केच</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field tool, calm and plain, for a JE walking the route
+   IDEA: a surveyor's field book — route drawn on top, entries below
+   PICTURE: the live route sketch itself, poles and crossings, large at the top
+   COLOUR and TYPE: white ground, ink, 11 kV red line, LT blue, one teal for actions; Hind for Devanagari and Latin
+   LAYOUT: one column on phone; sketch + book side by side above 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1416);--card:light-dark(#f4f6f7,#182024);--ink:light-dark(#15191c,#e8ecee);--mute:light-dark(#5b666d,#9aa6ad);--rule:light-dark(#d8dee2,#2a353b);--act:light-dark(#0b5d63,#3fb6bd);--actInk:light-dark(#fff,#062326);--ht:#d8262f;--lt:#2563eb;--x:#d97706;--paper:light-dark(#ffffff,#121a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,14px) 6px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.lang{display:flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden;flex:none}
+.lang button{border:0;border-radius:0;min-width:54px;padding:6px 10px}
+main{display:grid;gap:16px;padding:12px max(4vw,14px) 40px;max-width:1240px;margin:auto}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.sk{position:sticky;top:12px}}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.fig{position:relative;height:min(62vh,460px);background:var(--paper);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:10px}
+.stat{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:22px;line-height:1.1;white-space:nowrap}.stat span{font-size:13px;color:var(--mute)}
+h2{font-size:19px;margin:0 0 10px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 11px;border:1px solid var(--rule);border-radius:10px;background:var(--paper);color:var(--ink);min-height:44px}
+textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--act) 45%,transparent);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-width:64px}
+button{font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--act);color:var(--actInk);border-color:var(--act);width:100%;margin-top:12px;font-size:17px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--paper);border:2px solid var(--ink)}
+.dot.c{border-color:var(--x);color:var(--x)}
+.li-t{font-weight:600}.li-m{font-size:14px;color:var(--mute)}
+.li-b{display:flex;gap:4px}.li-b button{min-width:44px;padding:4px 8px;font-size:14px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.msg{margin-top:10px;font-size:15px;min-height:1.4em;color:var(--act);font-weight:600}
+.hide{display:none!important}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
+.modal .card{max-width:380px;width:100%;background:var(--bg)}
+.note{font-size:13px;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;min-height:44px;margin-top:10px}.chk input{width:22px;height:22px;min-height:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}.key span{display:inline-flex;align-items:center;gap:6px}
+.scroll{overflow-x:auto}.pt{border-collapse:collapse;width:100%;font-size:14px}.pt th,.pt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.pt th{font-size:13px;color:var(--mute);font-weight:600}.pt td.n{text-align:right;font-variant-numeric:tabular-nums}.pt tr.v td{font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-t="h1"></h1>
+    <p class="sub" data-t="sub"></p>
+  </div>
+  <div class="lang" id="lang" role="group" aria-label="Language / भाषा"><button data-v="hi">हिंदी</button><button data-v="en">English</button></div>
+</header>
+<main>
+  <section class="sk">
+    <div class="fig" id="fig"><svg id="svg" aria-label="Route sketch"></svg><div class="empty" id="empty" data-t="empty"></div></div>
+    <div class="key" id="key"></div>
+    <p class="hint" id="sampleNote" data-t="sample"></p>
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:12px">
+      <h2 data-t="out"></h2>
+      <div class="acts">
+        <button id="bDxf">AutoCAD (DXF)</button>
+        <button id="bPng" data-t="png"></button>
+        <button id="bCopy" data-t="copy"></button>
+        <button id="bNew" data-t="new"></button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+      <p class="note" data-t="copyNote"></p>
+      <details><summary data-t="impH"></summary>
+        <textarea id="imp"></textarea>
+        <button id="bImp" style="margin-top:8px" data-t="impB"></button>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2 data-t="s1"></h2>
+      <label for="work" data-t="work"></label><input id="work">
+      <div class="row">
+        <div><label for="village" data-t="village"></label><input id="village"></div>
+        <div><label for="feeder" data-t="feeder"></label><input id="feeder"></div>
+      </div>
+      <div class="row">
+        <div><label for="ss" data-t="ss"></label><input id="ss"></div>
+        <div><label for="date" data-t="date"></label><input id="date"></div>
+      </div>
+      <div class="row">
+        <div><label for="div" data-t="div"></label><input id="div"></div>
+        <div><label for="sdiv" data-t="sdiv"></label><input id="sdiv"></div>
+      </div>
+      <label data-t="line"></label>
+      <div class="seg" id="segLine">
+        <button data-v="11kV" data-s="40">11 KV</button><button data-v="LT" data-s="30" data-t="lt1"></button><button data-v="LT" data-s="40" data-t="lt2"></button>
+      </div>
+      <div class="row">
+        <div><label for="span" data-t="span"></label><input id="span" type="number" inputmode="numeric"></div>
+        <div><label for="dir" data-t="dir"></label><select id="dir"></select></div>
+      </div>
+      <label for="pole" data-t="poleT"></label>
+      <select id="pole"><option value="PCC" data-t="pcc"></option><option value="STP" data-t="stp"></option></select>
+      <label data-t="mode"></label>
+      <div class="seg" id="segMode"><button data-v="dist" data-t="mDist"></button><button data-v="gps" data-t="mGps"></button></div>
+      <p class="hint" id="modeHint"></p>
+    </div>
+
+    <div class="card" style="margin-top:16px" id="addCard">
+      <h2 id="addTitle"></h2>
+      <label for="ptype" data-t="ptype"></label><select id="ptype"></select>
+      <button id="bLoc" style="width:100%;margin-top:12px" data-t="loc"></button>
+      <p class="hint" id="locInfo"></p>
+      <div id="fDist">
+        <label for="pd" data-t="pd"></label><input id="pd" type="number" inputmode="numeric">
+        <div id="fTurn">
+          <label data-t="turn"></label>
+          <div class="seg" id="segTurn"><button data-v="L" data-t="left"></button><button data-v="" data-t="straight"></button><button data-v="R" data-t="right"></button></div>
+          <label data-t="ang"></label>
+          <div class="seg" id="segAng"><button data-v="15" data-t="a15"></button><button data-v="30">30°</button><button data-v="45">45°</button><button data-v="60">60°</button><button data-v="90" data-t="a90"></button></div>
+        </div>
+      </div>
+      <div id="fGps">
+        <label for="pll" data-t="pll"></label><input id="pll" placeholder="26.84671, 80.94620">
+        <p class="hint" data-t="gpsHelp"></p>
+      </div>
+      <div id="fUg" class="hide">
+        <label class="chk"><input type="checkbox" id="pug"> <span data-t="ug"></span></label>
+        <div id="fCab" class="hide"><label for="pcab" data-t="cab"></label>
+          <select id="pcab"><option value="3x70">3C x 70 sq.mm XLPE</option><option value="3x120">3C x 120 sq.mm XLPE</option><option value="3x185" selected>3C x 185 sq.mm XLPE</option><option value="3x300">3C x 300 sq.mm XLPE</option></select></div>
+      </div>
+      <div id="fSS" class="hide">
+        <label class="chk"><input type="checkbox" id="pss"> <span data-t="ssQ"></span></label>
+        <div id="fSS2" class="hide">
+          <label for="pssv" data-t="ssV"></label><select id="pssv"><option value="1" data-t="yes1"></option><option value="0" data-t="no1"></option></select>
+          <label for="pssl" data-t="ssL"></label><input id="pssl" type="number" inputmode="numeric" value="60">
+          <label for="psscab" data-t="cab"></label><select id="psscab"><option value="3x120">3C x 120 sq.mm XLPE</option><option value="3x185" selected>3C x 185 sq.mm XLPE</option><option value="3x300">3C x 300 sq.mm XLPE</option></select>
+          <p class="hint" data-t="ssH"></p>
+        </div>
+      </div>
+      <label for="pnote" data-t="pnote"></label><input id="pnote">
+      <button class="pri" id="bAdd"></button>
+      <button id="bCancel" class="hide" style="width:100%;margin-top:8px" data-t="cancel"></button>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2 data-t="pl"></h2>
+      <p class="hint" data-t="plHint" style="margin-top:0"></p>
+      <div class="scroll"><table class="pt"><thead id="ptH"></thead><tbody id="ptB"></tbody></table></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 data-t="s3"></h2>
+      <ol class="list" id="list"></ol>
+      <p class="hint" id="listEmpty" data-t="none"></p>
+    </div>
+  </section>
+</main>
+<div class="modal hide" id="modal"><div class="card"><p id="mText" style="margin-top:0"></p><div class="acts"><button id="mNo" data-t="no"></button><button id="mYes" class="pri" style="margin:0" data-t="yes"></button></div></div></div>
+<script>
+// ---- core: geometry + DXF (no DOM) ----
+const TYPES = {
+  start: {hi: "प्रारंभ (S/S / टैपिंग पोल)", en: "START", s: 1},
+  angle: {hi: "मोड़ (Angle)", en: "ANGLE", s: 1},
+  straight: {hi: "सीधा पॉइंट", en: "POINT", s: 1},
+  road: {hi: "रोड क्रॉसिंग", en: "ROAD CROSSING", c: 1},
+  rail: {hi: "रेलवे क्रॉसिंग", en: "RAILWAY CROSSING", c: 1},
+  canal: {hi: "नहर / नाला क्रॉसिंग", en: "CANAL CROSSING", c: 1},
+  line: {hi: "लाइन क्रॉसिंग", en: "LINE CROSSING", c: 1},
+  landmark: {hi: "लैंडमार्क", en: "LANDMARK", m: 1},
+  tf: {hi: "ट्रांसफ़ॉर्मर", en: "TRANSFORMER", s: 1},
+  end: {hi: "लाइन समाप्त", en: "END", s: 1}
+};
+const DIRS = {E: 0, N: 90, W: 180, S: 270, NE: 45, NW: 135, SW: 225, SE: 315};
+
+function parseLL(t) {
+  const m = String(t || "").match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
+  return m ? {lat: +m[1], lng: +m[2]} : null;
+}
+
+function compute(S) {
+  const pts = S.pts, span = +S.meta.span || 40, out = [];
+  let x = 0, y = 0, h = DIRS[S.meta.dir] ?? 0, o = null;
+  pts.forEach((p, i) => {
+    if (S.meta.mode === "gps") {
+      const ll = parseLL(p.ll);
+      if (!ll) { out.push(null); return; }
+      if (!o) o = ll;
+      x = (ll.lng - o.lng) * Math.cos(o.lat * Math.PI / 180) * 111320;
+      y = (ll.lat - o.lat) * 110540;
+    } else if (i > 0) {
+      const t = TYPES[p.type], d = +p.d || 0;
+      x += d * Math.cos(h * Math.PI / 180); y += d * Math.sin(h * Math.PI / 180);
+      if (p.turn === "L" && t.s) h += +p.ang || 0;
+      if (p.turn === "R" && t.s) h -= +p.ang || 0;
+    }
+    out.push({x, y, p, i});
+  });
+  const all = out.filter(Boolean);
+  const path = all.filter(q => TYPES[q.p.type].s);
+  // chainage along the path
+  let L = 0; const segs = [];
+  for (let k = 1; k < path.length; k++) {
+    const a = path[k - 1], b = path[k], len = Math.hypot(b.x - a.x, b.y - a.y);
+    segs.push({a, b, len, c0: L}); L += len;
+  }
+  path.forEach((q, k) => q.ch = k ? segs[k - 1].c0 + segs[k - 1].len : 0);
+  // project markers onto path
+  all.filter(q => !TYPES[q.p.type].s).forEach(q => {
+    let best = null;
+    segs.forEach(s => {
+      const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((q.x - s.a.x) * dx + (q.y - s.a.y) * dy) / l2));
+      const px = s.a.x + t * dx, py = s.a.y + t * dy, dd = Math.hypot(q.x - px, q.y - py);
+      if (!best || dd < best.dd) best = {dd, ch: s.c0 + t * s.len, ang: Math.atan2(dy, dx)};
+    });
+    q.ch = best ? best.ch : 0; q.dir = best ? best.ang : 0;
+  });
+  // poles: each segment split evenly, a pole on every vertex except the start
+  const poles = [];
+  segs.forEach(s => {
+    const n = Math.max(1, Math.ceil(s.len / span - 1e-6));
+    for (let j = 1; j <= n; j++) {
+      poles.push({x: s.a.x + (s.b.x - s.a.x) * j / n, y: s.a.y + (s.b.y - s.a.y) * j / n,
+                  vtx: j === n ? s.b : null, sp: s.len / n});
+    }
+  });
+  const PT = {angle: "ANGLE", end: "DEAD END", tf: "TF POLE", straight: "TANGENT"};
+  let chp = 0;
+  poles.forEach((pl, k) => { pl.no = (S.meta.line === "LT" ? "L" : "P") + (k + 1); chp += pl.sp; pl.ch = chp;
+    pl.kind = pl.vtx ? (PT[pl.vtx.p.type] || "TANGENT") : "TANGENT"; pl.rem = [];
+    if (o) { pl.lat = o.lat + pl.y / 110540; pl.lng = o.lng + pl.x / (Math.cos(o.lat * Math.PI / 180) * 111320); } });
+  all.filter(q => TYPES[q.p.type].c).forEach(q => { const pl = poles.find(p => p.ch >= q.ch - 1e-6); if (pl) pl.rem.push(TYPES[q.p.type].en.replace(" CROSSING", "") + " X-ING" + (q.p.note ? " " + q.p.note : "")); });
+  // UG crossings: the whole span holding the crossing becomes cable, with a riser pole at each end
+  const ug = [];
+  all.filter(q => TYPES[q.p.type].c && q.p.ug).forEach(q => {
+    const i = poles.findIndex(p => p.ch >= q.ch - 1e-6); if (i < 0) return;
+    const a = i ? poles[i - 1] : null, b = poles[i];
+    if (ug.some(u => u.b === b)) return;
+    ug.push({a, b, len: b.sp, q, cable: q.p.cable || "3x185"});
+    b.ugIn = true; b.riser = true; if (a) { a.riser = true; a.ugOut = true; }
+  });
+  poles.forEach(p => { if (p.riser) p.kind = "CABLE RISER DP" + (p.vtx && p.vtx.p.type === "angle" ? " (ANGLE)" : p.vtx && p.vtx.p.type === "end" ? " (END)" : ""); });
+  const ugLen = ug.reduce((t, u) => t + u.len, 0);
+  const sp0 = path[0] && S.meta.line !== "LT" ? path[0].p.ss : null, ss = sp0 ? {vcb: !!sp0.vcb, len: +sp0.len || 0, cable: sp0.cable || "3x185"} : null; // new feeder from a 33/11 KV S/S (user rule 01.12.2026)
+  const cnt = t => all.filter(q => q.p.type === t).length;
+  const angles = cnt("angle");
+  const stays = 2 * angles + (path.length > 1 ? 1 : 0) + (S.meta.line === "LT" ? 0 : 1);
+  return {o, ug, ugLen, ss, startRiser: !!ss || ug.some(u => !u.a), all, path, segs, poles, L, angles, stays, rule: Math.ceil(L / span - 1e-6),
+          cross: {road: cnt("road"), rail: cnt("rail"), canal: cnt("canal"), line: cnt("line")},
+          tf: cnt("tf"), bad: out.filter(v => !v).length};
+}
+
+function bom(S, R, grouped) {
+  const M = S.meta, LT = M.line === "LT", stp = M.pole === "STP", G = [];
+  const add = (g, k, q) => { if (q > 0) { const r = G.find(x => x.k === k && x.g === g); if (r) r.q = +(r.q + q).toFixed(3); else G.push({g, k, q}); } };
+  if (LT) return G;
+  let lp = 0, cj = 0;
+  R.poles.forEach(p => {
+    const t = p.vtx ? p.vtx.p.type : "";
+    if (p.riser) { const g = "A-6"; // cable riser end DP on 11 m STP, Uniform Estimate Ann-32 item list (user rule 01.12.2026)
+      [["STP11", 2], ["KIT_OUT", 1], ["GIPIPE", 12], ["TOPCH_DP", 5], ["STONEPAD", 2], ["DISC", 3], ["DISCFIT", 3], ["PIN", 3], ["PG", 6], ["CCLAMP", 4], ["PIPECLAMP", 2],
+       ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 6], ["CONC_STAY", 6], ["CONC_POLE", 2], ["EARTH", 2]]
+        .forEach(([k, q]) => add(g, k, q)); cj += 12; return; }
+    lp++; const g = "A-1";
+    add(g, stp ? "STP11" : "PCC85", 1); if (!stp) add(g, "STONEPAD", 1); add(g, "XARM", 1); add(g, "XCLAMP", 1); add(g, "PIN", 3); add(g, "FBRACKET", 1);
+    add(g, "DANGER", 1); add(g, "NUMBER", 1); add(g, "BARBED", 2); add(g, "CONC_POLE", 1); add(g, "EARTH", 1);
+    if (t === "angle") { add("A-2", "DISC", 6); add("A-2", "DISCFIT", 6); add("A-2", "PG", 6); add("A-2", "STAYLS", 2); add("A-2", "CONC_STAY", 2); }
+    else if (t === "end" || t === "tf") { add("A-2", "DISC", 3); add("A-2", "DISCFIT", 3); add("A-2", "STAYLS", 1); add("A-2", "CONC_STAY", 1); }
+  });
+  const cond = k => stp ? "RABBIT" : "WEASEL";
+  if (lp) add("A-1", "NUTBOLT", Math.ceil(lp / 5));
+  const oh = Math.max(0, R.L - R.ugLen);
+  if (oh > 0) { add("A-1", cond(), Math.ceil(oh * 3 * 1.03)); add("A-1", "BINDING", Math.max(1, Math.ceil(oh / 1000 * 2))); }
+  if (!R.startRiser && R.poles.length) { add("A-2", "DISC", 3); add("A-2", "DISCFIT", 3); add("A-2", "PG", 6); add("A-2", cond(), 5); add("A-2", "STAYLS", 1); add("A-2", "CONC_STAY", 1); }
+
+  if (R.ss) { const g = "A-6"; // boundary cable riser DP for the new feeder
+    [["STP11", 2], ["KIT_OUT", 1], ["GIPIPE", 12], ["TOPCH_DP", 5], ["STONEPAD", 2], ["DISC", 3], ["DISCFIT", 3], ["PIN", 3], ["PG", 6], ["CCLAMP", 4], ["PIPECLAMP", 2],
+     ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 6], ["CONC_STAY", 6], ["CONC_POLE", 2], ["EARTH", 2]].forEach(([k, q]) => add(g, k, q)); cj += 12;
+    const f = "A-7"; if (R.ss.vcb) add(f, "VCB_OG", 1); add(f, "CABLE" + R.ss.cable.replace("3x", ""), Math.ceil(R.ss.len * 1.1 + 2 * 10)); add(f, "KIT_IN", 1);
+    add("UG", "TRENCH", Math.ceil(R.ss.len)); add("UG", "KITMAKE", 2); add("UG", "AIRLAY", 10); }
+  if (cj) add("A-6", cond(), cj);
+  R.all.filter(q => TYPES[q.p.type].c && !q.p.ug && q.p.type !== "rail").forEach(() => { add("A-2", "GUARD_ARM", 2); add("A-2", "XCLAMP", 2); add("A-2", "GI8", 9); add("A-2", "GI10", 6); });
+  R.ug.forEach(u => { add("A-5", "CABLE185", Math.ceil(u.len * 1.1 + 2 * 10)); add("A-5", "HDPE120", Math.ceil(u.len)); add("A-5", "MARKER", 2); add("UG", "HDD", Math.ceil(u.len)); add("UG", "KITMAKE", 2); add("UG", "AIRLAY", 20); });
+  if (grouped) return G;
+  const B = []; G.forEach(r => { const x = B.find(y => y.k === r.k); if (x) x.q = +(x.q + r.q).toFixed(3); else B.push({k: r.k, q: r.q}); });
+  ["WEASEL", "RABBIT"].forEach(k => { const x = B.find(y => y.k === k); if (x) x.q = +(x.q / 1000).toFixed(3); });
+  return B;
+}
+var BOM_TXT = {STP11: ["ST pole 11 m (SP-55)", "No."], PCC85: ["PCC pole 8.5 m", "No."], STONEPAD: ["Stone pad 300x300x75", "No."], TOPCH_DP: ["MS channel 100x50x2240", "No."],
+  BRACING: ["DP bracing set 65x65x6 with 4 clamps", "Set"], CLAMP: ["Clamp with bolt & nut", "No."], CCLAMP: ["Holding clamp for XLPE cable on riser", "No."], PIPECLAMP: ["Holding clamp for GI pipe on riser", "No."], POLECLAMP: ["Holding clamp for ST pole", "No."], REDOX: ["Red oxide paint", "Ltr"], KITMAKE: ["Making of cable termination (labour)", "No."], AIRLAY: ["Laying of cable on riser (labour)", "Mtr"], NUTBOLT: ["Nut & bolt (off size)", "Kg"],
+  DISC: ["11 kV polymeric disc insulator 45 kN", "No."], DISCFIT: ["11 kV disc fitting", "No."], PIN: ["11 kV polymeric pin insulator (pin built in)", "No."],
+  PG: ["PG clamp", "No."], DANGER: ["Danger board with clamps", "No."], NUMBER: ["Number plate with clamps", "No."], BARBED: ["Barbed wire GI", "Kg"], PAINT: ["Aluminium paint", "Ltr"],
+  CONC_POLE: ["Concreting of pole", "No."], EARTH: ["Earthing complete", "No."], STAYSET: ["11 kV stay set (16x1800) with stay wire", "No."], CONC_STAY: ["Concreting of stay", "No."],
+  STAYLS: ["Stay set complete with stay wire & clamp", "No."], XARM: ["11 kV V-type cross arm", "No."], XCLAMP: ["Cross arm holding clamp", "No."], FBRACKET: ["F-bracket 11 kV", "No."],
+  WEASEL: ["ACSR Weasel conductor", "Km"], RABBIT: ["ACSR Rabbit conductor", "Km"], BINDING: ["Aluminium binding wire 6 SWG", "Kg"],
+  GUARD_ARM: ["Guarding cross arm (MS angle 1.5 m)", "No."], GI8: ["GI wire 4 mm 8 SWG (guarding)", "Kg"], GI10: ["GI wire 3.15 mm 10 SWG (guarding)", "Kg"],
+  CABLE185: ["11 kV XLPE cable 3C x 185 sq.mm (Al)", "Mtr"], CABLE120: ["11 kV XLPE cable 3C x 120 sq.mm (Al)", "Mtr"], CABLE300: ["11 kV XLPE cable 3C x 300 sq.mm (Al)", "Mtr"],
+  VCB_OG: ["11 kV VCB outgoing panel 200/100/5A 350 MVA (new feeder bay)", "No."], KIT_IN: ["11 kV cable termination kit indoor (at VCB panel)", "No."],
+  TRENCH: ["Cable laying in trench, S/S panel to boundary riser", "Mtr"], KITMAKE: ["Making of cable termination", "No."], AIRLAY: ["Cable laying on riser (in air)", "Mtr"], KIT_OUT: ["11 kV cable termination kit 3x185 outdoor", "No."], GIPIPE: ["GI pipe 6 inch (cable riser)", "Mtr"],
+  HDPE120: ["HDPE pipe 120 mm (bore casing)", "Mtr"], HDD: ["Cable laying by HDD / drilling under railway", "Mtr"], LA: ["11 kV lightning arrester (at cable terminations)", "No."], MARKER: ["Cable route marker", "No."]};
+
+function legendItems(S, R) {
+  const LT = S.meta.line === "LT", has = t => R.all.some(q => q.p.type === t), G = [];
+  G.push({s: "oh", t: LT ? "PROPOSED LT LINE (OVERHEAD)" : "PROPOSED 11 KV LINE (OVERHEAD) - RED"});
+  if (R.ug.length || R.ss) G.push({s: "ug", t: "PROPOSED 11 KV UG XLPE CABLE (DASHED) - MAGENTA"});
+  G.push({s: "pole", t: "NEW POLE (" + (S.meta.pole === "STP" ? "11 M ST POLE" : "8.5 M PCC POLE") + ")"});
+  if (R.ug.length || R.ss) G.push({s: "riser", t: "CABLE RISER END DOUBLE POLE (11 M STP) WITH TERMINATION KIT"});
+  if (R.ss) G.push({s: "ss", t: "33/11 KV SUB-STATION - NEW 11 KV FEEDER BAY" + (R.ss.vcb ? " (NEW VCB)" : "")});
+  G.push({s: "exist", t: "START / EXISTING POLE OR SUBSTATION"});
+  G.push({s: "no", t: "POLE NUMBER"}); G.push({s: "span", t: "SPAN LENGTH (METRE)"});
+  G.push({s: "stay", t: "STAY SET - YELLOW"});
+  if (has("rail")) G.push({s: "rail", t: "RAILWAY LINE"});
+  if (has("road") || has("canal") || has("line")) G.push({s: "road", t: "ROAD / CANAL / LINE CROSSING - ORANGE"});
+  if (has("tf")) G.push({s: "tf", t: "PROPOSED TRANSFORMER"});
+  if (has("landmark")) G.push({s: "lm", t: "LANDMARK"});
+  return G;
+}
+
+function makeDXF(S, R) {
+  const E = [], f = n => (+n).toFixed(3);
+  const LAY = {ROUTE: S.meta.line === "LT" ? 5 : 1, UG_CABLE: 6, POLES: 7, POLE_NO: 1, SPAN: 8, SCHEDULE: 7, LEGEND: 7, BOM: 7, STAY: 2, CROSSING: 30, TF: 6, TEXT: 7, BORDER: 7, LANDMARK: 3};
+  const line = (l, a, b, c, d) => E.push(`0\nLINE\n8\n${l}\n10\n${f(a)}\n20\n${f(b)}\n30\n0\n11\n${f(c)}\n21\n${f(d)}\n31\n0`);
+  const circ = (l, x, y, r) => E.push(`0\nCIRCLE\n8\n${l}\n10\n${f(x)}\n20\n${f(y)}\n30\n0\n40\n${f(r)}`);
+  const clean = s => String(s).replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
+  const text = (l, s, x, y, h, rot = 0, al = 1) => {
+    s = clean(s); if (!s) return;
+    E.push(`0\nTEXT\n8\n${l}\n10\n${f(x)}\n20\n${f(y)}\n30\n0\n40\n${f(h)}\n1\n${s}\n50\n${f(rot)}` +
+      (al ? `\n72\n${al}\n73\n2\n11\n${f(x)}\n21\n${f(y)}\n31\n0` : ""));
+  };
+  const xs = R.all.map(q => q.x), ys = R.all.map(q => q.y);
+  let x0 = Math.min(...xs, 0), x1 = Math.max(...xs, 1), y0 = Math.min(...ys, 0), y1 = Math.max(...ys, 1);
+  const W = Math.max(x1 - x0, y1 - y0, 40), H = W / 110, pr = Math.min(H * 0.9, Math.max(H * 0.3, Math.min(...R.poles.map(p => p.sp), 1e9) * 0.2));
+  const solid = (l, a, b, c, d) => E.push(`0\nSOLID\n8\n${l}\n10\n${f(a[0])}\n20\n${f(a[1])}\n30\n0\n11\n${f(b[0])}\n21\n${f(b[1])}\n31\n0\n12\n${f(c[0])}\n22\n${f(c[1])}\n32\n0\n13\n${f(d[0])}\n23\n${f(d[1])}\n33\n0`);
+  const disc = (l, x, y, r) => { const N = 16; for (let i = 0; i < N; i++) { const a1 = 2 * Math.PI * i / N, a2 = 2 * Math.PI * (i + 1) / N;
+    const p = [x + r * Math.cos(a1), y + r * Math.sin(a1)], q = [x + r * Math.cos(a2), y + r * Math.sin(a2)]; solid(l, [x, y], p, q, q); } circ(l, x, y, r); };
+  const drawSym = (s, x, y) => { const L = H * 2.2, sr = H * 0.6;
+    if (s === "oh") line("ROUTE", x - L, y, x + L, y);
+    if (s === "ug") { E.push(`0\nLINE\n8\nUG_CABLE\n6\nDASHED\n10\n${f(x - L)}\n20\n${f(y + H * 0.3)}\n30\n0\n11\n${f(x + L)}\n21\n${f(y + H * 0.3)}\n31\n0`);
+      E.push(`0\nLINE\n8\nUG_CABLE\n6\nDASHED\n10\n${f(x - L)}\n20\n${f(y - H * 0.3)}\n30\n0\n11\n${f(x + L)}\n21\n${f(y - H * 0.3)}\n31\n0`); }
+    if (s === "pole") disc("POLES", x, y, sr);
+    if (s === "riser") { disc("POLES", x, y, sr * 0.7); const q = sr * 1.4; [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q]].forEach(v => line("UG_CABLE", x + v[0], y + v[1], x + v[2], y + v[3])); }
+    if (s === "exist") circ("POLES", x, y, sr * 1.6);
+    if (s === "ss") { const q = sr * 2; [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q], [-q, -q, q, q], [-q, q, q, -q]].forEach(v => line("TF", x + v[0], y + v[1], x + v[2], y + v[3])); }
+    if (s === "stay") { line("STAY", x - L, y, x + L * 0.6, y); line("STAY", x + L * 0.6, y - H * 0.6, x + L * 0.6, y + H * 0.6); }
+    if (s === "rail") { line("CROSSING", x - L, y + H * 0.4, x + L, y + H * 0.4); line("CROSSING", x - L, y - H * 0.4, x + L, y - H * 0.4); for (let k = -2; k <= 2; k++) line("CROSSING", x + k * H * 0.8, y - H * 0.8, x + k * H * 0.8, y + H * 0.8); }
+    if (s === "road") { line("CROSSING", x - L, y + H * 0.6, x + L, y + H * 0.6); line("CROSSING", x - L, y - H * 0.6, x + L, y - H * 0.6); }
+    if (s === "tf") { const q = H * 0.9; [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q]].forEach(v => line("TF", x + v[0], y + v[1], x + v[2], y + v[3])); circ("TF", x, y + q * 0.35, q * 0.5); circ("TF", x, y - q * 0.35, q * 0.5); }
+    if (s === "lm") circ("LANDMARK", x, y, sr * 1.4);
+    if (s === "no") text("POLE_NO", "P1", x, y, H * 0.9);
+    if (s === "span") text("SPAN", "40 M", x, y, H * 0.7);
+  };
+  // route
+  const ptsAll = [R.path[0], ...R.poles].filter(Boolean);
+  ptsAll.forEach((p, k) => { if (!k) return; const a = ptsAll[k - 1];
+    if (p.ugIn) { const dx = p.x - a.x, dy = p.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, o = H * 0.5;
+      E.push(`0\nLINE\n8\nUG_CABLE\n6\nDASHED\n10\n${f(a.x + nx * o)}\n20\n${f(a.y + ny * o)}\n30\n0\n11\n${f(p.x + nx * o)}\n21\n${f(p.y + ny * o)}\n31\n0`);
+      E.push(`0\nLINE\n8\nUG_CABLE\n6\nDASHED\n10\n${f(a.x - nx * o)}\n20\n${f(a.y - ny * o)}\n30\n0\n11\n${f(p.x - nx * o)}\n21\n${f(p.y - ny * o)}\n31\n0`);
+    } else line("ROUTE", a.x, a.y, p.x, p.y); });
+  R.ug.forEach(u => { const a = u.a || R.path[0], b = u.b, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+    let ra = ang * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180; const nx = -Math.sin(ang), ny = Math.cos(ang);
+    text("UG_CABLE", "11 KV " + u.cable.replace("x", "C x ") + " SQ.MM XLPE UG CABLE BY HDD - " + Math.round(u.len) + " M", mx - nx * H * 3.2, my - ny * H * 3.2, H * 0.75, ra); });
+  // start
+  const outw = k => { const q = R.path[k], a = R.path[k - 1], b = R.path[k + 1]; let vx = 0, vy = 0;
+    const u = (p, r) => { const l = Math.hypot(r.x - p.x, r.y - p.y) || 1; return [(r.x - p.x) / l, (r.y - p.y) / l]; };
+    if (a) { const v = u(q, a); vx -= v[0]; vy -= v[1]; } if (b) { const v = u(q, b); vx -= v[0]; vy -= v[1]; }
+    let l = Math.hypot(vx, vy); if (l < 0.3 && b) { const v = u(q, b); vx = -v[1]; vy = v[0]; l = 1; } if (l < 0.3) { vx = 0; vy = -1; l = 1; }
+    return [vx / l, vy / l]; };
+  const vlab = (k, s, hh) => { const q = R.path[k], o = outw(k); const al = o[0] < -0.5 ? 2 : o[0] > 0.5 ? 0 : 1, tx = q.x + o[0] * H * 4, ty = q.y + o[1] * H * 4 - H * 0.4;
+    if (al === 0) text("TEXT", s, tx, ty - hh / 2, hh, 0, 0); else text("TEXT", s, tx, ty, hh, 0, al); };
+  const st = R.path[0], M0 = S.meta;
+  if (st && R.ss) { // S/S box behind the start, UG cable from the panel to the boundary riser DP at the start
+    const o = outw(0), bx = st.x + o[0] * H * 9, by = st.y + o[1] * H * 9, q = H * 3.2;
+    [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q], [-q, -q, q, q], [-q, q, q, -q]].forEach(v => line("TF", bx + v[0], by + v[1], bx + v[2], by + v[3]));
+    const dx = st.x - bx, dy = st.y - by, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, sx0 = bx + dx / l * q, sy0 = by + dy / l * q;
+    [H * 0.4, -H * 0.4].forEach(w => E.push(`0\nLINE\n8\nUG_CABLE\n6\nDASHED\n10\n${f(sx0 + nx * w)}\n20\n${f(sy0 + ny * w)}\n30\n0\n11\n${f(st.x + nx * w)}\n21\n${f(st.y + ny * w)}\n31\n0`));
+    disc("POLES", st.x, st.y, pr); const rq = pr * 2.2; [[-rq, -rq, rq, -rq], [rq, -rq, rq, rq], [rq, rq, -rq, rq], [-rq, rq, -rq, -rq]].forEach(v => line("UG_CABLE", st.x + v[0], st.y + v[1], st.x + v[2], st.y + v[3]));
+    text("TEXT", (st.p.note || M0.ss || "33/11 KV S/S") + " - NEW 11 KV FEEDER" + (R.ss.vcb ? " (NEW VCB PANEL)" : ""), bx, by - q - H * 1.6, H);
+    text("UG_CABLE", "11 KV " + R.ss.cable.replace("x", "C x ") + " XLPE UG CABLE FROM PANEL - " + Math.round(R.ss.len) + " M", (bx + st.x) / 2 + nx * H * 2.2, (by + st.y) / 2 + ny * H * 2.2, H * 0.75);
+    text("TEXT", "P0: CABLE RISER DP (S/S BOUNDARY)", st.x - o[0] * H * 3, st.y - o[1] * H * 3 - H * 1.6, H * 0.8); }
+  else if (st) { circ("POLES", st.x, st.y, pr * 1.6); vlab(0, "START: " + (st.p.note || "33/11 KV S/S / TAPPING POLE"), H); }
+  // poles
+  let px = st ? st.x : 0, py = st ? st.y : 0, lx = -1e9, ly = -1e9;
+  R.poles.forEach(pl => {
+    disc("POLES", pl.x, pl.y, pr);
+    if (pl.riser) { const q = pr * 2.2; [[-q, -q, q, -q], [q, -q, q, q], [q, q, -q, q], [-q, q, -q, -q]].forEach(v => line("UG_CABLE", pl.x + v[0], pl.y + v[1], pl.x + v[2], pl.y + v[3])); }
+    const a = Math.atan2(pl.y - py, pl.x - px), nx = -Math.sin(a), ny = Math.cos(a);
+    if (pl.vtx || Math.hypot(pl.x - lx, pl.y - ly) > H * 4.5 || pl === R.poles[R.poles.length - 1]) { text("POLE_NO", pl.no, pl.x + nx * H * 2.2, pl.y + ny * H * 2.2, H * 0.95); lx = pl.x; ly = pl.y; }
+    const mx = (pl.x + px) / 2, my = (pl.y + py) / 2; let ra = a * 180 / Math.PI; if (ra > 90) ra -= 180; if (ra < -90) ra += 180;
+    if (pl.sp > H * 4.5) text("SPAN", Math.round(pl.sp) + " M", mx - nx * H * 1.3, my - ny * H * 1.3, H * 0.7, ra);
+    px = pl.x; py = pl.y;
+  });
+  // stays
+  const stay = (x, y, a) => {
+    const L = H * 3, ex = x + L * Math.cos(a), ey = y + L * Math.sin(a);
+    line("STAY", x, y, ex, ey);
+    line("STAY", ex - H * 0.6 * Math.sin(a), ey + H * 0.6 * Math.cos(a), ex + H * 0.6 * Math.sin(a), ey - H * 0.6 * Math.cos(a));
+  };
+  R.path.forEach((q, k) => {
+    const prev = R.path[k - 1], next = R.path[k + 1];
+    const ain = prev ? Math.atan2(q.y - prev.y, q.x - prev.x) : null;
+    const aout = next ? Math.atan2(next.y - q.y, next.x - q.x) : null;
+    if (q.p.type === "angle" && ain !== null && aout !== null) {
+      stay(q.x, q.y, ain); stay(q.x, q.y, aout + Math.PI);
+      vlab(k, "ANGLE CH " + Math.round(q.ch) + " M", H * 0.8);
+    }
+    if (!next && prev) stay(q.x, q.y, ain);
+    if (!prev && next && S.meta.line !== "LT") stay(q.x, q.y, aout + Math.PI);
+    if (q.p.type === "tf") {
+      const s = H * 2.2; [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(v =>
+        line("TF", q.x + H * 3 + v[0] * s, q.y + v[1] * s, q.x + H * 3 + v[2] * s, q.y + v[3] * s));
+      circ("TF", q.x + H * 3, q.y + s * 0.35, s * 0.55); circ("TF", q.x + H * 3, q.y - s * 0.35, s * 0.55);
+      text("TEXT", "PROPOSED TF " + (q.p.note || ""), q.x + H * 3, q.y + s + H * 1.5, H);
+    }
+    if (q.p.type === "end") vlab(k, "END CH " + Math.round(q.ch) + " M " + (q.p.note || ""), H);
+  });
+  // crossings & landmarks
+  R.all.filter(q => !TYPES[q.p.type].s).forEach(q => {
+    const t = q.p.type;
+    if (t === "landmark") { circ("LANDMARK", q.x, q.y, pr * 1.4); text("TEXT", q.p.note || "LANDMARK", q.x + H * 1.5, q.y + H * 1.5, H * 0.8, 0, 0); return; }
+    const a = q.dir + Math.PI / 2, len = H * 6, gap = t === "rail" ? H * 0.8 : H * 1.6;
+    const cx = Math.cos(a), cy = Math.sin(a), nx = Math.cos(q.dir), ny = Math.sin(q.dir);
+    for (const o of [-gap, gap]) line("CROSSING", q.x + nx * o - cx * len, q.y + ny * o - cy * len, q.x + nx * o + cx * len, q.y + ny * o + cy * len);
+    if (t === "rail") for (let k = -5; k <= 5; k++) line("CROSSING", q.x - nx * gap * 1.6 + cx * k * H, q.y - ny * gap * 1.6 + cy * k * H, q.x + nx * gap * 1.6 + cx * k * H, q.y + ny * gap * 1.6 + cy * k * H);
+    const lab = TYPES[t].en + (q.p.note ? " - " + q.p.note : "") + "  CH " + Math.round(q.ch) + " M" + (q.p.ug ? " (UNDERGROUND CABLE)" : S.meta.line !== "LT" ? " (GUARDING)" : "");
+    text("CROSSING", lab, q.x + cx * (len + H * 1.2), q.y + cy * (len + H * 1.2), H * 0.85, 0, 0);
+  });
+  // frame, title block, summary
+  const gps = !!R.o && S.meta.mode === "gps", rows = R.poles.length + 1, RPB = 30, blocks = Math.ceil(rows / RPB);
+  const colW = gps ? 72 : 52, rh = H * 1.5, B = bom(S, R), LG = legendItems(S, R);
+  const TW = Math.max(blocks * colW * H, 58 * H), TH = (Math.min(rows, RPB) + 2) * rh + (LG.length + 2) * rh * 1.7 + (B.length ? (B.length + 3) * rh : 0) + H * 4;
+  const m = H * 14; x0 -= m; x1 += m + TW + H * 4; y1 += m; y0 -= m;
+  if (y1 - y0 < TH + H * 16) y0 = y1 - TH - H * 16;
+  const tbH = H * 22, Wd = Math.max(x1 - x0, H * 165, (y1 - y0 + tbH) * 1.414);
+  const cx = (x0 + x1) / 2; x0 = cx - Wd / 2; x1 = cx + Wd / 2;
+  const Ah = Math.max(y1 - y0, Wd / 1.414 - tbH), cy = (y0 + y1) / 2; y0 = cy - Ah / 2; y1 = cy + Ah / 2;
+  const Y0 = y0 - tbH;
+  { const tx = x1 - TW - H * 3, ty = y1 - H * 14;
+    text("SCHEDULE", "POLE SCHEDULE", tx, ty + rh, H * 1.1, 0, 0);
+    const cols = gps ? [["POLE", 0], ["CH (M)", 5], ["SPAN (M)", 11], ["TYPE", 18], ["REMARK", 36], ["LAT", 50], ["LONG", 60]] : [["POLE", 0], ["CH (M)", 5], ["SPAN (M)", 11], ["TYPE", 18], ["REMARK", 36]];
+    const all = [{no: "P0", ch: 0, sp: null, kind: R.ss ? "CABLE RISER DP (S/S)" : "START / EXISTING", rem: R.ss ? ["UG " + Math.round(R.ss.len) + " M FROM PANEL"] : []}, ...R.poles];
+    let yb = ty - rh * (Math.min(rows, RPB) + 2.6);
+    // legend / key
+    text("LEGEND", "KEY (LEGEND)", tx, yb, H * 1.1, 0, 0); yb -= rh * 1.2;
+    LG.forEach(g => { const y = yb - rh * 0.4, x = tx + H; drawSym(g.s, x + H * 2.5, y); text("LEGEND", g.t, x + H * 7, y - H * 0.35, H * 0.72, 0, 0); yb -= rh * 1.7; });
+    // material schedule (quantities)
+    if (B.length) { yb -= rh * 0.6; text("BOM", "MATERIAL SCHEDULE (QUANTITY)", tx, yb, H * 1.1, 0, 0); yb -= rh;
+      B.forEach((r, i) => { const t = BOM_TXT[r.k] || [r.k, ""]; text("BOM", (i + 1) + ". " + t[0], tx, yb, H * 0.7, 0, 0); text("BOM", (Math.round(r.q * 1000) / 1000) + " " + t[1], tx + H * 44, yb, H * 0.7, 0, 0); yb -= rh * 0.85; }); }
+    for (let b = 0; b < blocks; b++) {
+      const bx = tx + b * colW * H; cols.forEach(c => text("SCHEDULE", c[0], bx + c[1] * H, ty - rh * 0.5, H * 0.75, 0, 0));
+      line("SCHEDULE", bx, ty - rh * 0.9, bx + (colW - 3) * H, ty - rh * 0.9);
+      all.slice(b * RPB, (b + 1) * RPB).forEach((pl, r) => { const y = ty - rh * (r + 1.6), v = [pl.no, Math.round(pl.ch), pl.sp == null ? "-" : Math.round(pl.sp), pl.kind, pl.rem.join(", ")];
+        if (gps) v.push(pl.lat ? pl.lat.toFixed(6) : (R.o ? R.o.lat.toFixed(6) : ""), pl.lng ? pl.lng.toFixed(6) : (R.o ? R.o.lng.toFixed(6) : ""));
+        v.forEach((t, i) => text("SCHEDULE", t, bx + cols[i][1] * H, y, H * 0.7, 0, 0)); });
+    } }
+  [[x0, Y0, x1, Y0], [x1, Y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, Y0], [x0, y0, x1, y0]].forEach(v => line("BORDER", ...v));
+  const nx = x1 - H * 6, ny = y1 - H * 8;
+  line("TEXT", nx, ny - H * 3, nx, ny + H * 3); line("TEXT", nx, ny + H * 3, nx - H, ny + H * 1.2); line("TEXT", nx, ny + H * 3, nx + H, ny + H * 1.2);
+  text("TEXT", "N", nx, ny + H * 4.5, H * 1.4);
+  const M = S.meta, c = R.cross, tl = (s, k, hh = H) => text("TEXT", s, x0 + H * 2, y0 - H * 2 - k * H * 1.8, hh, 0, 0);
+  tl("UTTAR PRADESH POWER CORPORATION LTD.", 0, H * 1.3);
+  tl((M.div || "EDD ____") + " / " + (M.sdiv || "EDSD ____"), 1.2);
+  tl("LINE ROUTE SURVEY SKETCH" + (M.mode === "gps" ? " (FROM GPS POINTS - APPROX. TO SCALE)" : " (NOT TO SCALE)"), 2.2, H * 1.1);
+  tl("WORK: " + (M.work || ""), 3.4); tl("VILLAGE: " + (M.village || "") + "   FEEDER: " + (M.feeder || "") + "   SUBSTATION: " + (M.ss || ""), 4.4);
+  tl("SURVEY DATE: " + (M.date || ""), 5.4);
+  const sx = x0 + Wd * 0.52, sl = (a, b, k) => { text("TEXT", a, sx, y0 - H * 2 - k * H * 1.6, H * 0.85, 0, 0); text("TEXT", String(b), sx + H * 30, y0 - H * 2 - k * H * 1.6, H * 0.85, 0, 0); };
+  sl("QUANTITY SUMMARY", "", 0);
+  [[(M.line === "LT" ? "LT" : "11 KV") + " route length", Math.round(R.L) + " m"], ["Span", M.span + " m"], ["New poles (max span + pole at every turn)", R.poles.length],
+   ["Poles by rule (route / span)", R.rule], ["Angle locations", R.angles], ["Stays", (B.find(r => r.k === "STAYLS")?.q || 0) + (B.find(r => r.k === "STAYSET")?.q || 0) || R.stays], ...(R.ug.length ? [["UG cable route (HDD)", Math.round(R.ugLen) + " m"]] : []), ...(R.ss ? [["New feeder: UG cable from S/S panel", Math.round(R.ss.len) + " m" + (R.ss.vcb ? " + new VCB" : "")]] : []),
+   ["Road / Rail / Canal / Line crossings", `${c.road} / ${c.rail} / ${c.canal} / ${c.line}`], ["Transformers", R.tf]].forEach((r, k) => sl(r[0], r[1], k + 1));
+  ["E.E.", "S.D.O.", "J.E."].forEach((s, k) => text("TEXT", s, x0 + Wd * (0.55 + k * 0.17), Y0 + H * 2, H));
+  const layers = Object.entries(LAY).map(([n, c]) => `0\nLAYER\n2\n${n}\n70\n0\n62\n${c}\n6\n${n === "UG_CABLE" ? "DASHED" : "CONTINUOUS"}`).join("\n");
+  return ["0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n6\n0\nENDSEC",
+    "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n2\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0.0\n0\nLTYPE\n2\nDASHED\n70\n0\n3\nDashed __ __ __\n72\n65\n73\n2\n40\n" + f(H * 1.5) + "\n49\n" + f(H) + "\n49\n" + f(-H * 0.5) + "\n0\nENDTAB",
+    `0\nTABLE\n2\nLAYER\n70\n${Object.keys(LAY).length}\n${layers}\n0\nENDTAB\n0\nENDSEC`,
+    "0\nSECTION\n2\nENTITIES", E.join("\n"), "0\nENDSEC\n0\nEOF"].join("\n") + "\n";
+}
+// ---- end core ----
+
+{
+const $ = id => document.getElementById(id);
+const I18N = {
+  hi: {h1: "लाइन सर्वे → AutoCAD स्केच", sub: "रूट पर चलते हुए हर मोड़ और क्रॉसिंग दर्ज करें। ड्राइंग अपने-आप बनती जाएगी।",
+    empty: "अभी कोई पॉइंट नहीं है। नीचे \"प्रारंभ\" पॉइंट जोड़ें।", sample: "यह 3 किमी का नमूना सर्वे है। अपना सर्वे शुरू करने के लिए \"नया सर्वे\" दबाएँ।",
+    out: "ड्राइंग निकालें", png: "फ़ोटो (PNG)", copy: "डेटा कॉपी करें", new: "नया सर्वे",
+    copyNote: "ड्राइंग (DXF / फ़ोटो) यहीं बनती है। एस्टिमेट के लिए \"डेटा कॉपी करें\" दबाकर एस्टिमेट डैशबोर्ड के \"सर्वे डेटा से भरें\" खाने में पेस्ट करें।",
+    impH: "डेटा पेस्ट करके सर्वे खोलें", impP: "कॉपी किया हुआ सर्वे डेटा यहाँ पेस्ट करें", impB: "सर्वे खोलें",
+    s1: "1. काम की जानकारी", work: "काम का नाम", workP: "जैसे: 11 KV लाइन बलपुर से रामपुर", village: "गाँव", feeder: "फ़ीडर", ss: "33/11 KV उपकेंद्र", date: "सर्वे तारीख",
+    div: "खंड (EDD)", sdiv: "उपखंड (EDSD)", line: "लाइन", lt1: "LT ABC 3-फ़ेज़", lt2: "LT बेयर / 1-फ़ेज़", span: "स्पैन (मीटर)", dir: "शुरुआत में लाइन किस दिशा में",
+    dirs: {E: "पूर्व (East)", N: "उत्तर (North)", W: "पश्चिम (West)", S: "दक्षिण (South)", NE: "उत्तर-पूर्व", SE: "दक्षिण-पूर्व", NW: "उत्तर-पश्चिम", SW: "दक्षिण-पश्चिम"},
+    mode: "सर्वे का तरीका", mDist: "दूरी + मोड़", mGps: "GPS लोकेशन",
+    hGps: "हर पॉइंट पर Google Maps से लोकेशन कॉपी करके डालें। ड्राइंग असली दिशा और दूरी में बनेगी।",
+    hDist: "हर पॉइंट पर पिछले पॉइंट से दूरी और मोड़ लिखें। ड्राइंग स्केच के रूप में बनेगी (स्केल पर नहीं)।",
+    s2: "2. पॉइंट जोड़ें", editT: n => "पॉइंट " + n + " बदलें", ptype: "यहाँ क्या है", pd: "पिछले पॉइंट से दूरी (मीटर)", pdP: "जैसे 150", pd0: "प्रारंभ पॉइंट पर दूरी 0",
+    turn: "यहाँ से लाइन किधर मुड़ेगी", left: "बाएँ", straight: "सीधी", right: "दाएँ", ang: "कितना मोड़ (डिग्री)", a15: "हल्का 15°", a90: "पूरा 90°",
+    pll: "लोकेशन (lat, long) या Google Maps लिंक", gpsHelp: "Google Maps में अपनी जगह पर उँगली दबाकर रखें, ऊपर नंबर (जैसे 26.84671, 80.94620) दिखेगा। उसे कॉपी करके यहाँ पेस्ट करें।",
+    loc: "यहाँ की लोकेशन लें (GPS)", locWait: "GPS लोकेशन ली जा रही है… खुले आसमान में रहें।",
+    locOk: a => `लोकेशन मिल गई (सटीकता ±${a} मी)।`, locD: d => ` पिछले पॉइंट से दूरी ${d} मी भर दी गई।`,
+    locNo: "यह ब्राउज़र GPS नहीं दे रहा। टूल को https लिंक (GitHub Pages) से खोलें, या लोकेशन पेस्ट करें / दूरी खुद लिखें।",
+    locDen: "GPS की अनुमति नहीं मिली। फ़ोन की Location चालू करें और ब्राउज़र को अनुमति दें।", locBad: a => ` सटीकता कम है (±${a} मी), थोड़ा रुककर दोबारा लें।`,
+    ssQ: "यह 33/11 KV सब-स्टेशन से नया 11 KV फीडर है", ssV: "नया 11 KV VCB (आउटगोइंग) पैनल", ssL: "पैनल से बाउंड्री के केबल राइज़र पोल तक UG केबल (मीटर)", yes1: "हाँ", no1: "नहीं",
+    ssH: "बाउंड्री पर केबल राइज़र DP अपने आप लगेगा; पहला स्पैन वहीं से गिना जाएगा।", ssKey: "33/11 KV सब-स्टेशन (नया फीडर)",
+    ug: "यह क्रॉसिंग अंडरग्राउंड केबल (UG) से होगी", cab: "UG केबल का साइज़", poleT: "पोल का प्रकार", pcc: "PCC पोल 8.5 मी", stp: "ST पोल 11 मी",
+    keyT: ["11 KV लाइन (OH)", "LT लाइन", "UG केबल", "नया पोल", "केबल राइज़र पोल", "प्रारंभ / मौजूदा", "क्रॉसिंग", "ट्रांसफ़ॉर्मर", "लैंडमार्क"], ugTag: "UG केबल",
+    pnote: "नोट (वैकल्पिक)", pnoteP: "जैसे NH-27, स्कूल, 25 KVA", add: "पॉइंट जोड़ें", saveEd: "बदलाव सेव करें", cancel: "बदलाव रद्द करें",
+    pl: "पोल सूची", plHint: "हर स्पैन अधिकतम तय स्पैन (जैसे 40 मी) का है, और हर मोड़ पर पोल लगाया गया है।",
+    ptc: ["पोल", "CH (मी)", "स्पैन (मी)", "प्रकार", "टिप्पणी", "Lat", "Long"], kinds: {"CABLE RISER DP (ANGLE)": "केबल राइज़र DP (मोड़)", "CABLE RISER DP (END)": "केबल राइज़र DP (अंत)", "CABLE RISER DP": "केबल राइज़र DP", "START / EXISTING": "प्रारंभ / मौजूदा", ANGLE: "मोड़", TANGENT: "सीधा", "DEAD END": "अंतिम (डेड एंड)", "TF POLE": "TF पोल"},
+    s3: "3. दर्ज पॉइंट", none: "अभी कोई पॉइंट नहीं।", edit: "बदलें", del: "हटाएँ", yes: "हाँ", no: "नहीं",
+    m: "मी", badLoc: "लोकेशन गलत", L: "बाएँ", R: "दाएँ", startL: "प्रारंभ", lmL: "लैंडमार्क",
+    st: ["रूट लंबाई", "नए पोल", "मोड़", "स्टे", "क्रॉसिंग", "ट्रांसफ़ॉर्मर"],
+    eMode: "सर्वे के बीच में तरीका न बदलें। नया सर्वे शुरू करें।", eLoc: "लोकेशन सही नहीं है। जैसे: 26.84671, 80.94620", eDist: "पिछले पॉइंट से दूरी मीटर में लिखें।",
+    eTurn: "मोड़ के लिए बाएँ या दाएँ चुनें।", okEd: "पॉइंट बदल दिया गया।", okAdd: t => t + " जोड़ा गया।", qDel: "यह पॉइंट हटाना है?",
+    noDl: "इस व्यू में डाउनलोड उपलब्ध नहीं है। \"डेटा कॉपी करें\" दबाकर Claude को भेजें।", eSave: "फ़ाइल सेव नहीं हुई। दोबारा कोशिश करें।",
+    e2: "ड्राइंग के लिए कम से कम 2 पॉइंट चाहिए।", okDxf: "DXF फ़ाइल सेव हो गई। इसे AutoCAD में खोलें।", e1: "पहले पॉइंट जोड़ें।", okPng: "फ़ोटो सेव हो गई।", ePng: "फ़ोटो नहीं बन पाई।",
+    okCopy: "डेटा कॉपी हो गया। अब एस्टिमेट डैशबोर्ड के \"सर्वे डेटा से भरें\" में पेस्ट करें।", eCopy: "अपने-आप कॉपी नहीं हुआ। नीचे बॉक्स से पूरा टेक्स्ट कॉपी करें।",
+    okImp: "सर्वे खुल गया।", eImp: "डेटा पढ़ा नहीं जा सका। पूरा कॉपी किया हुआ टेक्स्ट पेस्ट करें।",
+    qNew: "मौजूदा सर्वे मिटाकर नया शुरू करें? (पहले \"डेटा कॉपी करें\" से बैकअप ले लें)", okNew: "नया सर्वे शुरू।",
+    copyH: "लाइन सर्वे डेटा", copyS: (L, p, a, s, c, tf) => `रूट ${L} मी, पोल ${p}, मोड़ ${a}, स्टे ${s}, रोड ${c.road}, रेलवे ${c.rail}, नहर ${c.canal}, लाइन ${c.line}, TF ${tf}`},
+  en: {h1: "Line survey → AutoCAD sketch", sub: "Walk the route and record every turn and crossing. The drawing builds itself as you go.",
+    empty: "No points yet. Add the \"Start\" point below.", sample: "This is a 3 km sample survey. Tap \"New survey\" to start your own.",
+    out: "Get the drawing", png: "Picture (PNG)", copy: "Copy data", new: "New survey",
+    copyNote: "The drawing (DXF / picture) is made right here. For the estimate, tap \"Copy data\" and paste it into \"Fill from survey\" on the Estimate Dashboard.",
+    impH: "Open a survey from pasted data", impP: "Paste the copied survey data here", impB: "Open survey",
+    s1: "1. Work details", work: "Name of work", workP: "e.g. 11 KV line Balpur to Rampur", village: "Village", feeder: "Feeder", ss: "33/11 KV substation", date: "Survey date",
+    div: "Division (EDD)", sdiv: "Sub-division (EDSD)", line: "Line", lt1: "LT ABC 3-phase", lt2: "LT bare / 1-phase", span: "Span (metres)", dir: "Starting direction of the line",
+    dirs: {E: "East", N: "North", W: "West", S: "South", NE: "North-east", SE: "South-east", NW: "North-west", SW: "South-west"},
+    mode: "Survey method", mDist: "Distance + turn", mGps: "GPS location",
+    hGps: "At each point, copy the location from Google Maps and paste it. The drawing follows the real direction and distance.",
+    hDist: "At each point, enter the distance from the previous point and the turn. The drawing is a sketch (not to scale).",
+    s2: "2. Add a point", editT: n => "Edit point " + n, ptype: "What is here", pd: "Distance from previous point (metres)", pdP: "e.g. 150", pd0: "Distance is 0 at the start point",
+    turn: "Which way does the line turn here", left: "Left", straight: "Straight", right: "Right", ang: "How much turn (degrees)", a15: "Slight 15°", a90: "Full 90°",
+    pll: "Location (lat, long) or Google Maps link", gpsHelp: "In Google Maps, press and hold on your spot; numbers like 26.84671, 80.94620 appear at the top. Copy and paste them here.",
+    loc: "Take location here (GPS)", locWait: "Getting GPS location… stay under open sky.",
+    locOk: a => `Location found (accuracy ±${a} m).`, locD: d => ` Distance from previous point filled: ${d} m.`,
+    locNo: "This browser isn't giving GPS. Open the tool from its https link (GitHub Pages), or paste the location / type the distance.",
+    locDen: "GPS permission was refused. Turn on phone Location and allow it for the browser.", locBad: a => ` Accuracy is low (±${a} m); wait a moment and take it again.`,
+    ssQ: "This is a new 11 KV feeder from a 33/11 KV sub-station", ssV: "New 11 KV VCB (outgoing) panel", ssL: "UG cable from the panel to the boundary cable-riser pole (m)", yes1: "Yes", no1: "No",
+    ssH: "A cable riser DP is placed at the boundary automatically; the first span starts there.", ssKey: "33/11 KV sub-station (new feeder)",
+    ug: "This crossing will be by underground cable (UG)", cab: "UG cable size", poleT: "Pole type", pcc: "PCC pole 8.5 m", stp: "ST pole 11 m",
+    keyT: ["11 KV line (OH)", "LT line", "UG cable", "New pole", "Cable riser pole", "Start / existing", "Crossing", "Transformer", "Landmark"], ugTag: "UG cable",
+    pnote: "Note (optional)", pnoteP: "e.g. NH-27, school, 25 KVA", add: "Add point", saveEd: "Save changes", cancel: "Cancel edit",
+    pl: "Pole list", plHint: "Every span is at most the set span (e.g. 40 m), and there is a pole at every turn.",
+    ptc: ["Pole", "CH (m)", "Span (m)", "Type", "Remark", "Lat", "Long"], kinds: {"START / EXISTING": "Start / existing", ANGLE: "Angle", TANGENT: "Tangent", "DEAD END": "Dead end", "TF POLE": "TF pole"},
+    s3: "3. Recorded points", none: "No points yet.", edit: "Edit", del: "Delete", yes: "Yes", no: "No",
+    m: "m", badLoc: "Bad location", L: "Left", R: "Right", startL: "Start", lmL: "Landmark",
+    st: ["Route length", "New poles", "Turns", "Stays", "Crossings", "Transformers"],
+    eMode: "Don't change the method in the middle of a survey. Start a new survey.", eLoc: "Location is not valid. Example: 26.84671, 80.94620", eDist: "Enter the distance from the previous point in metres.",
+    eTurn: "Choose Left or Right for a turn.", okEd: "Point updated.", okAdd: t => t + " added.", qDel: "Delete this point?",
+    noDl: "Downloads aren't available in this view. Tap \"Copy data\" and send it to Claude.", eSave: "The file wasn't saved. Please try again.",
+    e2: "At least 2 points are needed for a drawing.", okDxf: "DXF file saved. Open it in AutoCAD.", e1: "Add points first.", okPng: "Picture saved.", ePng: "Couldn't make the picture.",
+    okCopy: "Data copied. Paste it into \"Fill from survey\" on the Estimate Dashboard.", eCopy: "Couldn't copy automatically. Copy all the text from the box below.",
+    okImp: "Survey opened.", eImp: "Couldn't read the data. Paste the full copied text.",
+    qNew: "Clear this survey and start a new one? (Use \"Copy data\" first to keep a backup.)", okNew: "New survey started.",
+    copyH: "Line survey data", copyS: (L, p, a, s, c, tf) => `Route ${L} m, poles ${p}, turns ${a}, stays ${s}, road ${c.road}, railway ${c.rail}, canal ${c.canal}, line ${c.line}, TF ${tf}`}
+};
+const TEN = {start: "Start (S/S / tapping pole)", angle: "Turn (angle)", straight: "Straight point", road: "Road crossing", rail: "Railway crossing",
+  canal: "Canal / drain crossing", line: "Line crossing", landmark: "Landmark", tf: "Transformer", end: "End of line"};
+let LANG = "hi"; try { LANG = localStorage.getItem("uppcl-survey-lang") || "hi"; } catch (e) {}
+const T = k => I18N[LANG][k], tn = k => LANG === "hi" ? TYPES[k].hi : TEN[k];
+
+const KEY = "uppcl-route-survey-v1";
+const today = () => new Date().toLocaleDateString("en-GB").replace(/\//g, ".");
+const blank = () => ({meta: {work: "", village: "", feeder: "", ss: "", div: "", sdiv: "", date: today(), line: "11kV", span: 40, lineKey: 0, dir: "E", mode: "dist"}, pts: []});
+const sample = () => ({sample: 1, meta: {work: "11 KV line Balpur S/S to Rampur (sample)", village: "Rampur", feeder: "Paraspur", ss: "33/11 KV Balpur", div: "", sdiv: "", date: today(), line: "11kV", span: 40, lineKey: 0, dir: "E", mode: "dist"},
+  pts: [{type: "start", note: "33/11 KV S/S Balpur"}, {type: "angle", d: 150, turn: "L", ang: 90, note: ""}, {type: "angle", d: 900, turn: "R", ang: 60, note: ""},
+    {type: "rail", d: 500, note: "Railway line"}, {type: "angle", d: 350, turn: "R", ang: 30, note: ""}, {type: "road", d: 400, note: "NH road"},
+    {type: "landmark", d: 200, note: "School"}, {type: "tf", d: 500, note: "25 KVA"}]});
+let S = sample();
+try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.meta && Array.isArray(j.pts)) S = j; } catch (e) {}
+let edit = -1, turn = "", ang = 90, R = null;
+const save = () => { delete S.sample; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const say = t => { $("msg").textContent = t; };
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = LANG === "hi" ? "लाइन सर्वे स्केच" : "Line survey sketch";
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = T(el.dataset.t));
+  [...$("lang").children].forEach(b => b.classList.toggle("on", b.dataset.v === LANG));
+  $("work").placeholder = T("workP"); $("pnote").placeholder = T("pnoteP"); $("imp").placeholder = T("impP");
+  const dv = S.meta.dir; $("dir").innerHTML = Object.entries(T("dirs")).map(([k, v]) => `<option value="${k}">${v}</option>`).join(""); $("dir").value = dv;
+  const pt = $("ptype").value; fillTypes(); if (pt) $("ptype").value = pt;
+  $("bAdd").textContent = edit >= 0 ? T("saveEd") : T("add");
+  $("addTitle").textContent = edit >= 0 ? T("editT")(edit + 1) : T("s2");
+  say(""); fillMeta(); syncForm(); draw();
+}
+$("lang").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  LANG = b.dataset.v; try { localStorage.setItem("uppcl-survey-lang", LANG); } catch (er) {} applyLang(); });
+
+const metaF = ["work", "village", "feeder", "ss", "date", "div", "sdiv", "span", "dir", "pole"];
+function fillMeta() {
+  metaF.forEach(k => $(k).value = S.meta[k] ?? (k === "pole" ? "PCC" : ""));
+  [...$("segLine").children].forEach((b, i) => b.classList.toggle("on", i === (S.meta.lineKey || 0)));
+  [...$("segMode").children].forEach(b => b.classList.toggle("on", b.dataset.v === S.meta.mode));
+  $("modeHint").textContent = S.meta.mode === "gps" ? T("hGps") : T("hDist");
+  $("fDist").classList.toggle("hide", S.meta.mode === "gps");
+  $("fGps").classList.toggle("hide", S.meta.mode !== "gps");
+}
+metaF.forEach(k => $(k).addEventListener("input", () => { S.meta[k] = k === "span" ? +$(k).value || 0 : $(k).value; save(); draw(); }));
+$("segLine").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  S.meta.lineKey = [...$("segLine").children].indexOf(b); S.meta.line = b.dataset.v; S.meta.span = +b.dataset.s; fillMeta(); save(); draw(); });
+$("segMode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (S.pts.length > 1 && b.dataset.v !== S.meta.mode) { say(T("eMode")); return; }
+  S.meta.mode = b.dataset.v; fillMeta(); save(); draw(); });
+
+function fillTypes() {
+  const first = edit === 0 || (edit < 0 && !S.pts.length);
+  $("ptype").innerHTML = Object.keys(TYPES).filter(k => first ? k === "start" : k !== "start")
+    .map(k => `<option value="${k}">${tn(k)}</option>`).join("");
+}
+function setTurn(v) { turn = v; [...$("segTurn").children].forEach(b => b.classList.toggle("on", b.dataset.v === v)); $("segAng").style.opacity = v ? 1 : .4; }
+function setAng(v) { ang = +v; [...$("segAng").children].forEach(b => b.classList.toggle("on", +b.dataset.v === ang)); }
+$("segTurn").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setTurn(b.dataset.v); });
+$("segAng").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { setAng(b.dataset.v); if (!turn) setTurn("L"); } });
+function syncForm() {
+  const v = $("ptype").value, t = TYPES[v] || {}, first = v === "start";
+  $("fTurn").classList.toggle("hide", !t.s || first || v === "end");
+  $("pd").disabled = first;
+  $("fUg").classList.toggle("hide", !t.c); $("fCab").classList.toggle("hide", !$("pug").checked);
+  $("fSS").classList.toggle("hide", !first || S.meta.line === "LT"); $("fSS2").classList.toggle("hide", !$("pss").checked);
+  $("pd").placeholder = first ? T("pd0") : T("pdP");
+  if (v === "angle" && !turn) setTurn("L");
+  if (v === "straight") setTurn("");
+}
+$("ptype").addEventListener("change", syncForm); $("pug").addEventListener("change", syncForm); $("pss").addEventListener("change", syncForm);
+
+function resetForm() {
+  edit = -1; fix = null; $("pug").checked = false; $("pss").checked = false; $("pssv").value = "1"; $("pssl").value = 60; $("psscab").value = "3x185"; $("pcab").value = "3x185"; $("locInfo").textContent = ""; fillTypes(); $("pd").value = ""; $("pll").value = ""; $("pnote").value = "";
+  setTurn(""); setAng(90); $("bAdd").textContent = T("add"); $("addTitle").textContent = T("s2");
+  $("bCancel").classList.add("hide"); syncForm();
+}
+$("bCancel").addEventListener("click", resetForm);
+let fix = null;
+const hav = (a, b) => { const r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lng - a.lng) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
+function prevFix() { const k = edit >= 0 ? edit - 1 : S.pts.length - 1; const p = S.pts[k]; return p ? (p.fix || parseLL(p.ll)) : null; }
+$("bLoc").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("locInfo").textContent = T("locNo"); return; }
+  $("locInfo").textContent = T("locWait"); $("bLoc").disabled = true;
+  navigator.geolocation.getCurrentPosition(pos => {
+    $("bLoc").disabled = false;
+    const c = pos.coords, acc = Math.round(c.accuracy);
+    fix = {lat: +c.latitude.toFixed(6), lng: +c.longitude.toFixed(6), acc};
+    $("pll").value = fix.lat + ", " + fix.lng;
+    let t = T("locOk")(acc); const pf = prevFix();
+    if (pf && $("ptype").value !== "start") { const d = Math.round(hav(pf, fix)); $("pd").value = d; t += T("locD")(d); }
+    if (acc > 25) t += T("locBad")(acc);
+    $("locInfo").textContent = t;
+  }, err => { $("bLoc").disabled = false; fix = null; $("locInfo").textContent = err.code === 1 ? T("locDen") : T("locNo"); },
+  {enableHighAccuracy: true, timeout: 30000, maximumAge: 0});
+});
+$("bAdd").addEventListener("click", () => {
+  const type = $("ptype").value, p = {type, note: $("pnote").value.trim()};
+  if (S.meta.mode === "gps") {
+    if (!parseLL($("pll").value)) { say(T("eLoc")); return; }
+    p.ll = $("pll").value.trim();
+  } else if (type !== "start") {
+    p.d = +$("pd").value; if (!(p.d > 0)) { say(T("eDist")); return; }
+  }
+  if (TYPES[type].s && type !== "start" && type !== "end") { p.turn = turn; p.ang = ang; }
+  if (TYPES[type].c && $("pug").checked) { p.ug = true; p.cable = $("pcab").value; }
+  if (type === "start" && $("pss").checked && S.meta.line !== "LT") p.ss = {vcb: $("pssv").value === "1", len: +$("pssl").value || 0, cable: $("psscab").value};
+  const ll = parseLL($("pll").value); if (fix) p.fix = fix; else if (ll && S.meta.mode !== "gps") p.fix = ll;
+  if (type === "angle" && !turn) { say(T("eTurn")); return; }
+  const was = edit;
+  if (edit >= 0) S.pts[edit] = p; else S.pts.push(p);
+  save(); resetForm(); draw();
+  say(was >= 0 ? T("okEd") : T("okAdd")(tn(type)));
+});
+
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i;
+  if (b.dataset.a === "del") ask(T("qDel"), () => { S.pts.splice(i, 1); if (S.pts[0]) S.pts[0].type = "start"; save(); resetForm(); draw(); });
+  if (b.dataset.a === "ed") {
+    edit = i; const p = S.pts[i]; fillTypes(); $("ptype").value = p.type; $("pd").value = p.d || ""; $("pll").value = p.ll || ""; $("pnote").value = p.note || ""; fix = p.fix || null; $("pug").checked = !!p.ug; $("pcab").value = p.cable || "3x185"; $("pss").checked = !!p.ss; if (p.ss) { $("pssv").value = p.ss.vcb ? "1" : "0"; $("pssl").value = p.ss.len; $("psscab").value = p.ss.cable || "3x185"; } if (p.fix && !p.ll) $("pll").value = p.fix.lat + ", " + p.fix.lng;
+    setTurn(p.turn || ""); setAng(p.ang || 90); syncForm();
+    $("bAdd").textContent = T("saveEd"); $("addTitle").textContent = T("editT")(i + 1); $("bCancel").classList.remove("hide");
+    $("addCard").scrollIntoView({behavior: "smooth"});
+  }
+});
+
+function ask(t, yes) { $("mText").textContent = t; $("modal").classList.remove("hide");
+  $("mYes").onclick = () => { $("modal").classList.add("hide"); yes(); }; $("mNo").onclick = () => $("modal").classList.add("hide"); }
+
+function draw() {
+  R = compute(S);
+  $("sampleNote").classList.toggle("hide", !S.sample);
+  const M = S.meta, col = M.line === "LT" ? "var(--lt)" : "var(--ht)", m = T("m");
+  $("listEmpty").classList.toggle("hide", S.pts.length > 0);
+  const byIdx = {}; R.all.forEach(q => byIdx[q.i] = q);
+  $("list").innerHTML = S.pts.map((p, i) => {
+    const t = TYPES[p.type], q = byIdx[i];
+    const det = [q ? `CH ${Math.round(q.ch)} ${m}` : T("badLoc"), p.d && M.mode !== "gps" ? `+${p.d} ${m}` : "",
+      p.turn ? T(p.turn) + " " + p.ang + "°" : "", p.ug ? T("ugTag") + " " + p.cable : "", p.note].filter(Boolean).map(esc).join(" · ");
+    return `<li><span class="dot ${t.c ? "c" : ""}">${i + 1}</span><div><div class="li-t">${esc(tn(p.type))}</div><div class="li-m">${det}</div></div>
+      <div class="li-b"><button data-a="ed" data-i="${i}">${T("edit")}</button><button data-a="del" data-i="${i}" aria-label="${T("del")}">✕</button></div></li>`;
+  }).join("");
+  const c = R.cross, L = T("st");
+  $("stats").innerHTML = [[Math.round(R.L) + " " + m, L[0]], [R.poles.length, L[1]], [R.angles, L[2]], [(() => { const B = bom(S, R), f = k => (B.find(r => r.k === k) || {}).q || 0; return M.line === "LT" ? R.stays : f("STAYLS") + f("STAYSET"); })(), L[3]],
+    [c.road + c.rail + c.canal + c.line, L[4]], [R.tf, L[5]]]
+    .map(s => `<div class="stat"><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join("");
+  const kt = T("keyT"), has = t => R.all.some(q => q.p.type === t);
+  $("key").innerHTML = [[`<svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="${col}" stroke-width="3"/></svg>`, M.line === "LT" ? kt[1] : kt[0]],
+    R.ug.length || R.ss ? [`<svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#c026d3" stroke-width="3" stroke-dasharray="5 3"/></svg>`, kt[2]] : null,
+    [`<svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="currentColor"/></svg>`, kt[3]],
+    R.ug.length || R.ss ? [`<svg width="14" height="14"><circle cx="7" cy="7" r="3.5" fill="currentColor"/><rect x="1" y="1" width="12" height="12" fill="none" stroke="#c026d3" stroke-width="1.5"/></svg>`, kt[4]] : null,
+    [`<svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2"/></svg>`, kt[5]],
+    (has("road") || has("rail") || has("canal") || has("line")) ? [`<svg width="22" height="10"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--x)" stroke-width="6" opacity=".55"/></svg>`, kt[6]] : null,
+    R.ss ? [`<svg width="14" height="14"><rect x="1" y="1" width="12" height="12" fill="none" stroke="#a21caf" stroke-width="2"/><line x1="1" y1="1" x2="13" y2="13" stroke="#a21caf"/><line x1="13" y1="1" x2="1" y2="13" stroke="#a21caf"/></svg>`, T("ssKey")] : null,
+    has("tf") ? [`<svg width="14" height="14"><rect x="1" y="1" width="12" height="12" rx="2" fill="none" stroke="#a21caf" stroke-width="2"/></svg>`, kt[7]] : null,
+    has("landmark") ? [`<svg width="12" height="12"><rect x="1" y="1" width="10" height="10" fill="none" stroke="#16a34a" stroke-width="2"/></svg>`, kt[8]] : null]
+    .filter(Boolean).map(k => `<span>${k[0]}${k[1]}</span>`).join("");
+  const gps = M.mode === "gps" && R.o, hc = T("ptc").slice(0, gps ? 7 : 5), K = T("kinds");
+  $("ptH").innerHTML = "<tr>" + hc.map(h => `<th>${h}</th>`).join("") + "</tr>";
+  const prow = R.path.length > 1 ? [{no: M.line === "LT" ? "L0" : "P0", ch: 0, sp: null, kind: R.ss ? "CABLE RISER DP (S/S)" : "START / EXISTING", rem: R.ss ? ["UG " + Math.round(R.ss.len) + " m"] : [], lat: R.o?.lat, lng: R.o?.lng}, ...R.poles] : [];
+  $("ptB").innerHTML = prow.map(p => `<tr class="${p.kind !== "TANGENT" ? "v" : ""}"><td>${esc(p.no)}</td><td class="n">${Math.round(p.ch)}</td><td class="n">${p.sp == null ? "-" : Math.round(p.sp)}</td><td>${esc(K[p.kind] || p.kind)}</td><td>${esc(p.rem.join(", "))}</td>` +
+    (gps ? `<td class="n">${p.lat ? p.lat.toFixed(6) : ""}</td><td class="n">${p.lng ? p.lng.toFixed(6) : ""}</td>` : "") + "</tr>").join("");
+  const svg = $("svg"), W = svg.clientWidth || 600, H = svg.clientHeight || 400;
+  $("empty").classList.toggle("hide", R.all.length > 0);
+  if (!R.all.length) { svg.innerHTML = ""; return; }
+  const xs = R.all.map(q => q.x), ys = R.all.map(q => q.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pad = 64, sc = Math.min((W - pad * 2) / Math.max(x1 - x0, 1), (H - pad * 2) / Math.max(y1 - y0, 1), 8);
+  const ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+  const X = x => ox + (x - x0) * sc, Y = y => H - oy - (y - y0) * sc;
+  let g = "";
+  { const P = [R.path[0], ...R.poles].filter(Boolean);
+    P.forEach((p, k) => { if (!k) return; const a = P[k - 1];
+      g += p.ugIn ? `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(p.x)}" y2="${Y(p.y)}" stroke="#c026d3" stroke-width="3" stroke-dasharray="7 5"/>`
+                  : `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(p.x)}" y2="${Y(p.y)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`; }); }
+  let lx = -99, ly = -99, qx = R.path[0] ? X(R.path[0].x) : 0, qy = R.path[0] ? Y(R.path[0].y) : 0;
+  const r = Math.max(2.2, Math.min(5, Math.min(...R.poles.map(p => p.sp)) * sc / 3.5));
+  R.poles.forEach((p, k) => { const px = X(p.x), py = Y(p.y), a = Math.atan2(py - qy, px - qx), nx = -Math.sin(a), ny = Math.cos(a);
+    g += `<circle cx="${px}" cy="${py}" r="${r}" fill="var(--ink)" stroke="var(--paper)" stroke-width="1"/>`;
+    if (p.riser) g += `<rect x="${px - r - 3}" y="${py - r - 3}" width="${2 * r + 6}" height="${2 * r + 6}" fill="none" stroke="#c026d3" stroke-width="1.5"/>`;
+    if (p.sp * sc > 34) g += `<text x="${(px + qx) / 2 + nx * 10}" y="${(py + qy) / 2 + ny * 10 + 3}" font-size="9" text-anchor="middle" fill="var(--mute)">${Math.round(p.sp)}</text>`;
+    if (Math.hypot(px - lx, py - ly) > 30 || p.vtx || k === R.poles.length - 1) { lx = px; ly = py;
+      g += `<text x="${px - nx * 11}" y="${py - ny * 11 + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="${col}">${esc(p.no)}</text>`; }
+    qx = px; qy = py; });
+  R.all.forEach(q => {
+    const t = TYPES[q.p.type], x = X(q.x), y = Y(q.y);
+    if (t.c) { const a = -(q.dir + Math.PI / 2), dx = Math.cos(a) * 22, dy = Math.sin(a) * 22;
+      g += `<line x1="${x - dx}" y1="${y - dy}" x2="${x + dx}" y2="${y + dy}" stroke="var(--x)" stroke-width="${q.p.type === "rail" ? 2 : 6}" ${q.p.type === "rail" ? 'stroke-dasharray="3 3"' : 'opacity=".55"'}/>`;
+      g += `<text x="${x + dx + 4}" y="${y + dy}" font-size="11" fill="var(--x)" font-weight="600">${esc(q.p.note || tn(q.p.type))}</text>`; }
+    else if (q.p.type === "landmark") g += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="none" stroke="#16a34a" stroke-width="2"/><text x="${x + 8}" y="${y - 6}" font-size="11" fill="#16a34a">${esc(q.p.note || T("lmL"))}</text>`;
+    else if (q.p.type === "tf") g += `<rect x="${x + 4}" y="${y - 9}" width="18" height="18" rx="3" fill="var(--paper)" stroke="#a21caf" stroke-width="2"/><text x="${x + 13}" y="${y + 4}" font-size="10" text-anchor="middle" fill="#a21caf" font-weight="700">TF</text>`;
+    else if (q.p.type === "start" && R.ss) g += `<rect x="${x - 26}" y="${y - 30}" width="22" height="22" fill="var(--paper)" stroke="#a21caf" stroke-width="2"/><line x1="${x - 26}" y1="${y - 30}" x2="${x - 4}" y2="${y - 8}" stroke="#a21caf"/><line x1="${x - 4}" y1="${y - 30}" x2="${x - 26}" y2="${y - 8}" stroke="#a21caf"/><line x1="${x - 4}" y1="${y - 8}" x2="${x}" y2="${y}" stroke="#c026d3" stroke-width="3" stroke-dasharray="4 3"/><rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="none" stroke="#c026d3" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${x - 26}" y="${y + 20}" font-size="11" text-anchor="start" font-weight="600" fill="var(--ink)">${esc((q.p.note || "33/11 KV S/S") + " · " + T("ssKey").split("(")[1].replace(")", ""))}</text>`;
+    else if (q.p.type === "start") g += `<circle cx="${x}" cy="${y}" r="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><text x="${x}" y="${y + 20}" font-size="11" text-anchor="middle" font-weight="600" fill="var(--ink)">${esc(q.p.note || T("startL"))}</text>`;
+    else if (q.p.type === "angle") g += `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${col}" stroke-width="2"/><text x="${x + 9}" y="${y + 14}" font-size="10" fill="var(--mute)">CH ${Math.round(q.ch)}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g + `<text x="${W - 16}" y="22" font-size="13" text-anchor="middle" font-weight="700" fill="var(--ink)">N ↑</text>`;
+}
+const ro = new ResizeObserver(() => draw()); ro.observe($("fig"));
+
+let dl = null;
+(window.claude && claude.use ? claude.use("downloads") : Promise.resolve(null)).then(d => { dl = d; }).catch(() => {});
+async function saveFile(name, blob, okMsg) {
+  if (!dl) {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); say(okMsg); }
+    catch (e) { say(T("noDl")); }
+    return;
+  }
+  try { await dl.save({filename: name, data: blob}); say(okMsg); } catch (e) { say(T("eSave")); }
+}
+const fname = ext => ("Route_Sketch_" + (S.meta.village || S.meta.work || "survey")).replace(/[^\wऀ-ॿ-]+/g, "_").slice(0, 50) + "." + ext;
+$("bDxf").addEventListener("click", () => {
+  if (R.path.length < 2) { say(T("e2")); return; }
+  saveFile(fname("dxf"), new Blob([makeDXF(S, R)], {type: "application/dxf"}), T("okDxf"));
+});
+$("bPng").addEventListener("click", () => {
+  if (!R.all.length) { say(T("e1")); return; }
+  const svg = $("svg"), W = svg.clientWidth, H = svg.clientHeight, cs = getComputedStyle(document.documentElement);
+  let s = new XMLSerializer().serializeToString(svg).replace(/var\(--([\w]+)\)/g, (mm, v) => cs.getPropertyValue("--" + v).trim() || "#000");
+  s = s.replace(/light-dark\(([^,]+),[^)]+\)/g, "$1");
+  const img = new Image(), cv = document.createElement("canvas"); cv.width = W * 2; cv.height = (H + 70) * 2;
+  img.onload = () => { const x = cv.getContext("2d"); x.scale(2, 2); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H + 70); x.drawImage(img, 0, 0, W, H);
+    x.fillStyle = "#15191c"; x.font = "600 14px sans-serif"; x.fillText((S.meta.work || "Line route sketch").slice(0, 80), 12, H + 24);
+    x.font = "12px sans-serif"; x.fillText(`Route ${Math.round(R.L)} m · Poles ${R.poles.length} · Angles ${R.angles} · Stays ${R.stays} · ${S.meta.village || ""}`, 12, H + 46);
+    cv.toBlob(b => saveFile(fname("png"), b, T("okPng")), "image/png"); };
+  img.onerror = () => say(T("ePng"));
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.replace(/<svg /, '<svg xmlns="http://www.w3.org/2000/svg" style="background:#fff" '));
+});
+$("bCopy").addEventListener("click", async () => {
+  const SM = {v: 1, line: S.meta.line, pole: S.meta.pole || "PCC", span: S.meta.span, L: Math.round(R.L), ug: Math.round(R.ugLen), ugCable: (R.ug[0] && R.ug[0].cable) || "3x185",
+    risers: R.poles.filter(p => p.riser).length, poles: R.poles.filter(p => !p.riser).length, angles: R.angles, guard: R.all.filter(q => TYPES[q.p.type].c && !q.p.ug && q.p.type !== "rail").length,
+    cross: R.cross, tf: R.tf, ss: R.ss, work: S.meta.work, village: S.meta.village, feeder: S.meta.feeder, sub: S.meta.ss, sdiv: S.meta.sdiv};
+  const txt = `${T("copyH")} (${S.meta.work || ""})\n${T("copyS")(Math.round(R.L), R.poles.length, R.angles, R.stays, R.cross, R.tf)}\nSURVEY_SUMMARY:${JSON.stringify(SM)}\nSURVEY_JSON:` + JSON.stringify(S);
+  try { await navigator.clipboard.writeText(txt); say(T("okCopy")); }
+  catch (e) { $("imp").value = txt; $("imp").closest("details").open = true; say(T("eCopy")); }
+});
+$("bImp").addEventListener("click", () => {
+  const raw = $("imp").value, jx = raw.indexOf("SURVEY_JSON:"), mm = (jx >= 0 ? raw.slice(jx + 12) : raw).match(/\{[\s\S]*\}/);
+  try { const j = JSON.parse(mm[0]); if (!j.meta || !Array.isArray(j.pts)) throw 0; S = j; save(); fillMeta(); resetForm(); draw(); say(T("okImp")); }
+  catch (e) { say(T("eImp")); }
+});
+$("bNew").addEventListener("click", () => ask(T("qNew"), () => { S = blank(); save(); fillMeta(); resetForm(); draw(); say(T("okNew")); }));
+
+resetForm(); applyLang();
+if (location.protocol === "https:" && "serviceWorker" in navigator && !/claude|claudeusercontent/.test(location.hostname)) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
+}
+</script>
+</body>
+</html>
