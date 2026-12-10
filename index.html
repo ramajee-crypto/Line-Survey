@@ -59,6 +59,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}.key span{display:inline-flex;align-items:center;gap:6px}
 .scroll{overflow-x:auto}.pt{border-collapse:collapse;width:100%;font-size:14px}.pt th,.pt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
 .pt th{font-size:13px;color:var(--mute);font-weight:600}.pt td.n{text-align:right;font-variant-numeric:tabular-nums}.pt tr.v td{font-weight:600}
+#map{height:min(70vh,520px);margin-top:10px;border-radius:10px;overflow:hidden;background:#20262c}
+.gkey{font-size:13px;margin-top:6px}.gkey span[style]{color:var(--c);font-weight:700}
+a.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:8px;text-decoration:none;color:inherit}
+.gpop{font:13px/1.4 system-ui,sans-serif;color:#111}
 </style>
 </head>
 <body>
@@ -89,6 +93,17 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
         <textarea id="imp"></textarea>
         <button id="bImp" style="margin-top:8px" data-t="impB"></button>
       </details>
+    </div>
+    <div class="card" style="margin-top:12px" id="geoCard">
+      <h2 data-t="geoH"></h2>
+      <div class="acts">
+        <button id="bMap" data-t="mapB"></button>
+        <button id="bKml" data-t="kmlB"></button>
+        <a id="gmap" class="lnk" target="_blank" rel="noopener" data-t="gmapB"></a>
+      </div>
+      <p class="note" id="geoNote" data-t="geoNote"></p>
+      <div id="map" hidden></div>
+      <div class="gkey" id="gkey" hidden><span style="--c:#ff2a2a">━</span> <span data-t="gNew"></span> &nbsp; <span style="--c:#ff3cf0">━</span> <span data-t="gUg"></span> &nbsp; <span style="--c:#2ee86b">━</span> <span data-t="gEc"></span> &nbsp; <span style="--c:#cfcfcf">┅</span> <span data-t="gEx"></span></div>
     </div>
   </section>
 
@@ -305,7 +320,7 @@ function bom(S, R, grouped) {
     add("D-1", stp ? "DP33_ST" : "DP33_PCC", ang + taps + Math.floor(oh / 2000)); add("D-1", "STAY33", 2 * ang);
     if (oh > 0) { add("D-1", "DOG", +(oh * 3 * 1.03 / 1000).toFixed(3)); if (stp) add("D-1", "EW33", Math.ceil(oh / 1000 * 127)); add("D-1", "SLEEVE33", Math.max(1, Math.ceil(oh / 1000 * 3))); add("D-1", "TREE33", +(oh / 1000).toFixed(3)); }
     add("D-1", "EARTH", np); add("D-1", "CROSS33", R.all.filter(q => TYPES[q.p.type].c && !q.p.ug).length);
-    R.ug.forEach(u => { const ends = (u.a && u.a.riser ? 1 : !u.a && R.startRiser ? 1 : 0) + (u.b.riser ? 1 : 0), cl = Math.ceil(u.len * 1.1 + ends * 10);
+    R.ug.forEach(u => { const ends = (u.a && u.a.riser ? 1 : !u.a && R.startRiser ? 1 : 0) + (u.b.riser ? 1 : 0), cl = Math.ceil(u.len * 1.1 + ends * 15);
       add("D-2", "C33_" + (u.cable === "3x120" ? "120" : "300"), cl); if (cl >= 500) add("D-2", "J33", Math.floor(cl / 500)); if (u.m === "hdd") add("D-2", "HDPE140", Math.ceil(u.len)); add("D-2", "MARKER", Math.max(2, Math.ceil(u.len / 100)));
       add("UG", u.m === "hdd" ? "HDD" : "TRENCHUG", Math.ceil(u.len)); });
     const nr = R.poles.filter(p => p.riser).length + (R.startRiser && R.ug.some(u => !u.a) ? 1 : 0); if (R.startRiser && R.ug.some(u => !u.a)) add("D-3", "RISER33", 1);
@@ -319,12 +334,12 @@ function bom(S, R, grouped) {
     if (p.ex) { if (p.secIn === "ec" || (p.vtx && R.segs[p.si + 1] && R.segs[p.si + 1].sec === "ec")) { ecp++; add("A-1", "XARM", 1); add("A-1", "XCLAMP", 1); add("A-1", "PIN", 3); add("A-1", "FBRACKET", 1); } return; }
     if (p.riser) { const g = "A-6"; // cable riser end DP on 11 m STP, Uniform Estimate Ann-32 item list (user rule 01.12.2026)
       [["STP11", 2], ["KIT_OUT", 1], ["GIPIPE", 12], ["TOPCH_DP", 5], ["STONEPAD", 2], ["DISC", 3], ["DISCFIT", 3], ["PIN", 3], ["PG", 6], ["CCLAMP", 4], ["PIPECLAMP", 2],
-       ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 6], ["CONC_STAY", 6], ["CONC_POLE", 2], ["EARTH", 2]]
+       ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 4], ["CONC_STAY", 4], ["CONC_POLE", 2], ["EARTH", 2]]
         .forEach(([k, q]) => add(g, k, q)); cj += 12; return; }
     lp++; const g = "A-1";
     add(g, stp ? "STP11" : "PCC85", 1); if (!stp) add(g, "STONEPAD", 1); add(g, "XARM", 1); add(g, "XCLAMP", 1); add(g, "PIN", 3); add(g, "FBRACKET", 1);
     add(g, "DANGER", 1); add(g, "NUMBER", 1); add(g, "BARBED", 2); add(g, "CONC_POLE", 1); add(g, "EARTH", 1);
-    if (t === "angle") { add("A-2", "DISC", 6); add("A-2", "DISCFIT", 6); add("A-2", "PG", 6); add("A-2", "STAYLS", 2); add("A-2", "CONC_STAY", 2); }
+    if (t === "angle") { add("A-2", "DISC", 6); add("A-2", "DISCFIT", 6); add("A-2", "PG", 6); cj += 12; add("A-2", "STAYLS", 2); add("A-2", "CONC_STAY", 2); }
     else if (t === "end" || t === "tf") { add("A-2", "DISC", 3); add("A-2", "DISCFIT", 3); add("A-2", "STAYLS", 1); add("A-2", "CONC_STAY", 1); }
   });
   const cond = k => stp ? "RABBIT" : "WEASEL";
@@ -335,18 +350,18 @@ function bom(S, R, grouped) {
   let taps = 0; R.segs.forEach((sg, i) => { const pv = R.segs[i - 1], nx = R.segs[i + 1];
     if ((sg.sec === "new" || sg.sec === "ec") && (i === 0 ? !R.startRiser : pv.sec === "ex")) taps++;
     if ((sg.sec === "new" || sg.sec === "ec") && nx && nx.sec === "ex") taps++; });
-  for (let k = 0; k < taps; k++) { add("A-2", "DISC", 3); add("A-2", "DISCFIT", 3); add("A-2", "PG", 6); add("A-2", cond(), 5); add("A-2", "STAYLS", 1); add("A-2", "CONC_STAY", 1); }
+  for (let k = 0; k < taps; k++) { add("A-2", "DISC", 3); add("A-2", "DISCFIT", 3); add("A-2", "PG", 6); add("A-2", cond(), 12); add("A-2", "STAYLS", 1); add("A-2", "CONC_STAY", 1); }
 
   if (!R.ss && R.startRiser && R.ug.some(u => !u.a)) { [["STP11", 2], ["KIT_OUT", 1], ["GIPIPE", 12], ["TOPCH_DP", 5], ["STONEPAD", 2], ["DISC", 3], ["DISCFIT", 3], ["PIN", 3], ["PG", 6], ["CCLAMP", 4], ["PIPECLAMP", 2],
-     ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 6], ["CONC_STAY", 6], ["CONC_POLE", 2], ["EARTH", 2]].forEach(([k, q]) => add("A-6", k, q)); cj += 12; }
+     ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 4], ["CONC_STAY", 4], ["CONC_POLE", 2], ["EARTH", 2]].forEach(([k, q]) => add("A-6", k, q)); cj += 12; }
   if (R.ss) { const g = "A-6"; // boundary cable riser DP for the new feeder
     [["STP11", 2], ["KIT_OUT", 1], ["GIPIPE", 12], ["TOPCH_DP", 5], ["STONEPAD", 2], ["DISC", 3], ["DISCFIT", 3], ["PIN", 3], ["PG", 6], ["CCLAMP", 4], ["PIPECLAMP", 2],
-     ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 6], ["CONC_STAY", 6], ["CONC_POLE", 2], ["EARTH", 2]].forEach(([k, q]) => add(g, k, q)); cj += 12;
-    const f = "A-7"; if (R.ss.vcb) add(f, "VCB_OG", 1); add(f, "CABLE" + R.ss.cable.replace("3x", ""), Math.ceil(R.ss.len * 1.1 + 2 * 10)); add(f, "KIT_IN", 1);
+     ["POLECLAMP", 10], ["NUMBER", 1], ["DANGER", 1], ["BARBED", 4], ["REDOX", 2], ["PAINT", 2], ["NUTBOLT", 2], ["STAYLS", 4], ["CONC_STAY", 4], ["CONC_POLE", 2], ["EARTH", 2]].forEach(([k, q]) => add(g, k, q)); cj += 12;
+    const f = "A-7"; if (R.ss.vcb) add(f, "VCB_OG", 1); add(f, "CABLE" + R.ss.cable.replace("3x", ""), Math.ceil(R.ss.len * 1.1 + 2 * 15)); add(f, "KIT_IN", 1);
     add("UG", "TRENCH", Math.ceil(R.ss.len)); add("UG", "KITMAKE", 2); add("UG", "AIRLAY", 10); }
   if (cj) add("A-6", cond(), cj);
   R.all.filter(q => TYPES[q.p.type].c && !q.p.ug && q.p.type !== "rail").forEach(() => { add("A-2", "GUARD_ARM", 2); add("A-2", "XCLAMP", 2); add("A-2", "GI8", 9); add("A-2", "GI10", 6); });
-  R.ug.forEach(u => { const ends = (u.a && u.a.riser ? 1 : !u.a && R.startRiser ? 1 : 0) + (u.b.riser ? 1 : 0), cl = Math.ceil(u.len * 1.1 + ends * 10);
+  R.ug.forEach(u => { const ends = (u.a && u.a.riser ? 1 : !u.a && R.startRiser ? 1 : 0) + (u.b.riser ? 1 : 0), cl = Math.ceil(u.len * 1.1 + ends * 15);
     add("A-5", "CABLE" + u.cable.replace("3x", ""), cl); if (cl >= 500) add("A-5", "JOINT" + u.cable.replace("3x", ""), Math.floor(cl / 500));
     if (u.m === "hdd") add("A-5", "HDPE120", Math.ceil(u.len)); add("A-5", "MARKER", Math.max(2, Math.ceil(u.len / 100)));
     add("UG", u.m === "hdd" ? "HDD" : "TRENCHUG", Math.ceil(u.len)); });
@@ -601,7 +616,12 @@ const I18N = {
     eMode: "सर्वे के बीच में तरीका न बदलें। नया सर्वे शुरू करें।", eLoc: "लोकेशन सही नहीं है। जैसे: 26.84671, 80.94620", eDist: "पिछले पॉइंट से दूरी मीटर में लिखें।",
     eTurn: "मोड़ के लिए बाएँ या दाएँ चुनें।", okEd: "पॉइंट बदल दिया गया।", okAdd: t => t + " जोड़ा गया।", qDel: "यह पॉइंट हटाना है?",
     noDl: "इस व्यू में डाउनलोड उपलब्ध नहीं है। \"डेटा कॉपी करें\" दबाकर Claude को भेजें।", eSave: "फ़ाइल सेव नहीं हुई। दोबारा कोशिश करें।",
-    e2: "ड्राइंग के लिए कम से कम 2 पॉइंट चाहिए।", okDxf: "DXF फ़ाइल सेव हो गई। इसे AutoCAD में खोलें।", e1: "पहले पॉइंट जोड़ें।", okPng: "फ़ोटो सेव हो गई।", ePng: "फ़ोटो नहीं बन पाई।",
+geoH: "सैटेलाइट मैप / Google Earth व्यू", mapB: "सैटेलाइट मैप पर देखें", mapHide: "मैप छिपाएँ", kmlB: "Google Earth फ़ाइल (KML)", gmapB: "Google Maps में स्टार्ट पॉइंट",
+    geoNote: "लाइन असली जगह पर देखने के लिए: \"सैटेलाइट मैप पर देखें\" (GitHub वाले टूल में), या KML फ़ाइल को Google Earth / Google My Maps में खोलें। पहले पॉइंट की GPS लोकेशन ज़रूरी है।",
+    eGeo: "पहले पॉइंट (स्टार्ट) की GPS लोकेशन नहीं है - मैप के लिए स्टार्ट पॉइंट पर GPS लें।", okKml: "KML फ़ाइल सेव हो गई। इसे Google Earth या Google My Maps में खोलें।",
+    tileErr: "यहाँ (claude.ai के अंदर) सैटेलाइट तस्वीरें लोड नहीं हो सकतीं। KML फ़ाइल को Google Earth में खोलें, या GitHub वाला सर्वे टूल इस्तेमाल करें।", mapLoad: "मैप लोड हो रहा है…", mapFail: "मैप लोड नहीं हुआ (इंटरनेट चाहिए)।",
+    gNew: "नई लाइन", gUg: "UG केबल", gEc: "मौजूदा पोल, नया तार", gEx: "मौजूदा लाइन",
+        e2: "ड्राइंग के लिए कम से कम 2 पॉइंट चाहिए।", okDxf: "DXF फ़ाइल सेव हो गई। इसे AutoCAD में खोलें।", e1: "पहले पॉइंट जोड़ें।", okPng: "फ़ोटो सेव हो गई।", ePng: "फ़ोटो नहीं बन पाई।",
     okCopy: "डेटा कॉपी हो गया। अब एस्टिमेट डैशबोर्ड के \"सर्वे डेटा से भरें\" में पेस्ट करें।", eCopy: "अपने-आप कॉपी नहीं हुआ। नीचे बॉक्स से पूरा टेक्स्ट कॉपी करें।",
     okImp: "सर्वे खुल गया।", eImp: "डेटा पढ़ा नहीं जा सका। पूरा कॉपी किया हुआ टेक्स्ट पेस्ट करें।",
     qNew: "मौजूदा सर्वे मिटाकर नया शुरू करें? (पहले \"डेटा कॉपी करें\" से बैकअप ले लें)", okNew: "नया सर्वे शुरू।",
@@ -641,7 +661,12 @@ const I18N = {
     eMode: "Don't change the method in the middle of a survey. Start a new survey.", eLoc: "Location is not valid. Example: 26.84671, 80.94620", eDist: "Enter the distance from the previous point in metres.",
     eTurn: "Choose Left or Right for a turn.", okEd: "Point updated.", okAdd: t => t + " added.", qDel: "Delete this point?",
     noDl: "Downloads aren't available in this view. Tap \"Copy data\" and send it to Claude.", eSave: "The file wasn't saved. Please try again.",
-    e2: "At least 2 points are needed for a drawing.", okDxf: "DXF file saved. Open it in AutoCAD.", e1: "Add points first.", okPng: "Picture saved.", ePng: "Couldn't make the picture.",
+geoH: "Satellite map / Google Earth view", mapB: "Show on satellite map", mapHide: "Hide map", kmlB: "Google Earth file (KML)", gmapB: "Start point in Google Maps",
+    geoNote: "To see the line at its real place: \"Show on satellite map\" (in the GitHub version of this tool), or open the KML file in Google Earth / Google My Maps. The first point needs a GPS location.",
+    eGeo: "The first (start) point has no GPS location - take GPS at the start point for the map.", okKml: "KML file saved. Open it in Google Earth or Google My Maps.",
+    tileErr: "Satellite pictures can't load here (inside claude.ai). Open the KML file in Google Earth, or use the GitHub version of the survey tool.", mapLoad: "Loading map…", mapFail: "Map didn't load (internet needed).",
+    gNew: "New line", gUg: "UG cable", gEc: "Existing poles, new conductor", gEx: "Existing line",
+        e2: "At least 2 points are needed for a drawing.", okDxf: "DXF file saved. Open it in AutoCAD.", e1: "Add points first.", okPng: "Picture saved.", ePng: "Couldn't make the picture.",
     okCopy: "Data copied. Paste it into \"Fill from survey\" on the Estimate Dashboard.", eCopy: "Couldn't copy automatically. Copy all the text from the box below.",
     okImp: "Survey opened.", eImp: "Couldn't read the data. Paste the full copied text.",
     qNew: "Clear this survey and start a new one? (Use \"Copy data\" first to keep a backup.)", okNew: "New survey started.",
@@ -780,7 +805,7 @@ function ask(t, yes) { $("mText").textContent = t; $("modal").classList.remove("
   $("mYes").onclick = () => { $("modal").classList.add("hide"); yes(); }; $("mNo").onclick = () => $("modal").classList.add("hide"); }
 
 function draw() {
-  R = compute(S);
+  R = compute(S); try { geoLink(); clearTimeout(LMT); if (LM && !$("map").hidden) LMT = setTimeout(() => geoDraw(false), 300); } catch (e) {}
   $("sampleNote").classList.toggle("hide", !S.sample);
   const M = S.meta, col = M.line === "LT" ? "var(--lt)" : "var(--ht)", m = T("m");
   $("listEmpty").classList.toggle("hide", S.pts.length > 0);
@@ -853,6 +878,80 @@ function draw() {
   svg.innerHTML = g + `<text x="${W - 16}" y="22" font-size="13" text-anchor="middle" font-weight="700" fill="var(--ink)">N ↑</text>`;
 }
 const ro = new ResizeObserver(() => draw()); ro.observe($("fig"));
+// ---------- Geographic view: satellite map (Leaflet + Esri imagery) and KML for Google Earth (user request 10.12.2026) ----------
+function geoO() {
+  if (R && R.o) return R.o;
+  const p0 = S.pts[0]; if (!p0) return null;
+  return parseLL(p0.ll) || (p0.fix && p0.fix.lat ? {lat: p0.fix.lat, lng: p0.fix.lng} : null);
+}
+const toLL = (o, x, y) => [o.lat + y / 110540, o.lng + x / (Math.cos(o.lat * Math.PI / 180) * 111320)];
+const SEC_C = {new: ["ff2a2aff", "#ff2a2a"], ug: ["fff03cff", "#ff3cf0"], ec: ["ff6be82e", "#2ee86b"], ex: ["ffcfcfcf", "#cfcfcf"]};
+const xe = t => String(t ?? "").replace(/[<>&'"]/g, c => ({"<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;"}[c]));
+function geoData() {
+  const o = geoO(); if (!o || !R || R.path.length < 2) return null;
+  const segs = R.segs.map(sg => ({sec: sg.sec, len: sg.len, a: toLL(o, sg.a.x, sg.a.y), b: toLL(o, sg.b.x, sg.b.y), c0: sg.c0}));
+  const poles = R.poles.filter(p => !p.bend).map(p => ({no: p.no, kind: p.kind, ch: p.ch, ex: !!p.ex, riser: !!p.riser, rem: p.rem || [], ll: toLL(o, p.x, p.y)}));
+  const pts = R.all.map(q => ({type: q.p.type, note: q.p.note || "", ch: q.ch, ll: toLL(o, q.x, q.y)}));
+  return {o, segs, poles, pts};
+}
+function makeKML() {
+  const g = geoData(); if (!g) return null; const M = S.meta, c = ll => ll[1].toFixed(7) + "," + ll[0].toFixed(7) + ",0";
+  const nm = (M.work || M.village || "Line survey");
+  let k = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xe(nm)}</name><description>${xe([M.village, M.feeder && "Feeder " + M.feeder, M.date].filter(Boolean).join(", "))} - route ${Math.round(R.L)} m</description>`;
+  for (const [s, [kc]] of Object.entries(SEC_C)) k += `<Style id="l_${s}"><LineStyle><color>${kc}</color><width>${s === "ex" ? 2 : 4}</width></LineStyle></Style>`;
+  [["new", "ff2a2aff", .6], ["ex", "ffffffff", .45], ["riser", "fff03cff", .8], ["key", "ff00ffff", 1]].forEach(([s, col, sc]) =>
+    k += `<Style id="p_${s}"><IconStyle><color>${col}</color><scale>${sc}</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>0.7</scale></LabelStyle></Style>`);
+  const LBL = {new: "New overhead line", ug: "UG cable", ec: "Existing poles - new conductor", ex: "Existing line - no work"};
+  k += "<Folder><name>Line route</name>";
+  g.segs.forEach(s => k += `<Placemark><name>${xe(LBL[s.sec] + " - " + Math.round(s.len) + " m (CH " + Math.round(s.c0) + " to " + Math.round(s.c0 + s.len) + ")")}</name><styleUrl>#l_${s.sec}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${c(s.a)} ${c(s.b)}</coordinates></LineString></Placemark>`);
+  k += "</Folder><Folder><name>Poles</name>";
+  g.poles.forEach(p => k += `<Placemark><name>${xe(p.no)}</name><description>${xe(p.kind + ", CH " + Math.round(p.ch) + " m, Lat " + p.ll[0].toFixed(6) + ", Long " + p.ll[1].toFixed(6) + (p.rem.length ? ". " + p.rem.join("; ") : ""))}</description><styleUrl>#p_${p.riser ? "riser" : p.ex ? "ex" : "new"}</styleUrl><Point><coordinates>${c(p.ll)}</coordinates></Point></Placemark>`);
+  k += "</Folder><Folder><name>Survey points</name>";
+  g.pts.forEach((q, i) => { if (q.type !== "start" && q.type !== "end" && !q.note && !TYPES[q.type].c) return;
+    k += `<Placemark><name>${xe((TYPES[q.type].en || q.type) + (q.note ? " - " + q.note : ""))}</name><description>${xe("CH " + Math.round(q.ch) + " m, Lat " + q.ll[0].toFixed(6) + ", Long " + q.ll[1].toFixed(6))}</description><styleUrl>#p_key</styleUrl><Point><coordinates>${c(q.ll)}</coordinates></Point></Placemark>`; });
+  return k + "</Folder></Document></kml>";
+}
+$("bKml").addEventListener("click", () => {
+  if (R.path.length < 2) { say(T("e2")); return; }
+  const k = makeKML(); if (!k) { say(T("eGeo")); return; }
+  saveFile(fname("kml"), new Blob([k], {type: "application/vnd.google-earth.kml+xml"}), T("okKml"));
+});
+function geoLink() { const o = geoO(), a = $("gmap"); if (o) { a.href = `https://www.google.com/maps/search/?api=1&query=${o.lat.toFixed(6)},${o.lng.toFixed(6)}`; a.hidden = false; } else { a.removeAttribute("href"); a.hidden = true; } }
+let LM = null, LG = null, LMT = null, tileBad = 0, tileOk = 0;
+function loadLeaflet() {
+  if (window.L && L.map) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+    const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+  });
+}
+function geoDraw(fit) {
+  if (!LM) return; const g = geoData(); LG.clearLayers(); if (!g) { $("geoNote").textContent = T("eGeo"); return; }
+  g.segs.forEach(s => L.polyline([s.a, s.b], {color: SEC_C[s.sec][1], weight: s.sec === "ex" ? 3 : 5, dashArray: s.sec === "ex" ? "6 6" : null, opacity: .95}).addTo(LG)
+    .bindPopup(`<div class="gpop">${xe(s.sec.toUpperCase())} - ${Math.round(s.len)} m<br>CH ${Math.round(s.c0)} - ${Math.round(s.c0 + s.len)}</div>`));
+  g.poles.forEach(p => L.circleMarker(p.ll, {radius: p.riser ? 7 : 5, color: "#fff", weight: 1.5, fillColor: p.riser ? "#ff3cf0" : p.ex ? "#cfcfcf" : "#ff2a2a", fillOpacity: 1}).addTo(LG)
+    .bindTooltip(p.no, {permanent: g.poles.length <= 60, direction: "right", offset: [6, 0], className: ""}).bindPopup(`<div class="gpop"><b>${xe(p.no)}</b> ${xe(p.kind)}<br>CH ${Math.round(p.ch)} m<br>${p.ll[0].toFixed(6)}, ${p.ll[1].toFixed(6)}${p.rem.length ? "<br>" + xe(p.rem.join("; ")) : ""}</div>`));
+  const st = g.segs[0].a; L.circleMarker(st, {radius: 8, color: "#000", weight: 2, fillColor: "#ffe600", fillOpacity: 1}).addTo(LG).bindTooltip(S.meta.line === "LT" ? "L0 START" : "P0 START", {permanent: true, direction: "left", offset: [-8, 0]});
+  if (fit) LM.fitBounds(L.latLngBounds(g.segs.flatMap(s => [s.a, s.b])).pad(0.15));
+}
+$("bMap").addEventListener("click", async () => {
+  const box = $("map");
+  if (!box.hidden) { box.hidden = true; $("gkey").hidden = true; $("bMap").textContent = T("mapB"); return; }
+  if (!geoO()) { say(T("eGeo")); return; }
+  box.hidden = false; $("gkey").hidden = false; $("bMap").textContent = T("mapHide"); $("geoNote").textContent = T("mapLoad");
+  try { await loadLeaflet(); } catch (e) { $("geoNote").textContent = T("mapFail"); return; }
+  if (!LM) {
+    LM = L.map(box, {zoomControl: true, attributionControl: true, maxZoom: 20});
+    const img = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom: 20, maxNativeZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics"});
+    const lab = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {maxZoom: 20, maxNativeZoom: 19});
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 20, maxNativeZoom: 19, attribution: "© OpenStreetMap contributors"});
+    img.on("tileerror", () => { if (++tileBad >= 4 && !tileOk) $("geoNote").textContent = T("tileErr"); }); img.on("tileload", () => { tileOk++; });
+    img.addTo(LM); lab.addTo(LM); L.control.layers({"Satellite": img, "Street map": osm}, {"Place names": lab}, {collapsed: false}).addTo(LM);
+    LG = L.layerGroup().addTo(LM);
+  }
+  $("geoNote").textContent = T("geoNote"); setTimeout(() => { LM.invalidateSize(); geoDraw(true); }, 50);
+});
+
 
 let dl = null;
 (window.claude && claude.use ? claude.use("downloads") : Promise.resolve(null)).then(d => { dl = d; }).catch(() => {});
